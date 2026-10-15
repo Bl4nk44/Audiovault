@@ -8,7 +8,7 @@ services:
     command: sh -c 'cp /run/secrets/youtube-cookies.txt /tmp/youtube-cookies.txt && chmod 600 /tmp/youtube-cookies.txt && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips "*"'
     volumes:
       - audiovault-downloads:/downloads
-      - audiovault-cache:/cache
+      - audiovault-cache-clean-20261015:/cache
       - /home/ubuntu/www.youtube.com_cookies.txt:/run/secrets/youtube-cookies.txt:ro
       # No code mounts in production
     ports:
@@ -17,8 +17,8 @@ services:
     env_file:
       - .env
     environment:
-      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@db:5432/audiovault
-      - REDIS_URL=redis://redis:6379/0
+      - "DATABASE_URL=postgresql+asyncpg://postgres:${AUDIOVAULT_DB_PASSWORD:?Set AUDIOVAULT_DB_PASSWORD in Coolify}@db:5432/audiovault"
+      - "REDIS_URL=redis://:${AUDIOVAULT_REDIS_PASSWORD:?Set AUDIOVAULT_REDIS_PASSWORD in Coolify}@redis:6379/0"
       - ALLOWED_HOSTS=*
       - BACKEND_CORS_ORIGINS=${BACKEND_CORS_ORIGINS:-http://localhost:2137}
       - ENVIRONMENT=production
@@ -48,10 +48,10 @@ services:
     container_name: audiovault-db
     restart: always
     volumes:
-      - audiovault-db-data:/var/lib/postgresql/data
+      - audiovault-db-data-clean-20261015:/var/lib/postgresql/data
     environment:
       - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=postgres
+      - "POSTGRES_PASSWORD=${AUDIOVAULT_DB_PASSWORD:?Set AUDIOVAULT_DB_PASSWORD in Coolify}"
       - POSTGRES_DB=audiovault
       - TZ=${TIMEZONE:-UTC}
     healthcheck:
@@ -59,8 +59,6 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-    ports:
-      - "15432:5432"
     networks:
       - audiovault-network
 
@@ -68,16 +66,16 @@ services:
     image: public.ecr.aws/docker/library/redis:8-alpine
     container_name: audiovault-redis
     restart: always
-    command: redis-server --appendonly yes
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${AUDIOVAULT_REDIS_PASSWORD:?Set AUDIOVAULT_REDIS_PASSWORD in Coolify}"]
+    environment:
+      - "REDIS_PASSWORD=${AUDIOVAULT_REDIS_PASSWORD:?Set AUDIOVAULT_REDIS_PASSWORD in Coolify}"
     volumes:
-      - audiovault-redis-data:/data
+      - audiovault-redis-data-clean-20261015:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$${REDIS_PASSWORD} redis-cli ping | grep -q PONG"]
       interval: 10s
       timeout: 5s
       retries: 5
-    ports:
-      - "16379:6379"
     networks:
       - audiovault-network
 
@@ -86,7 +84,7 @@ networks:
     driver: bridge
 
 volumes:
-  audiovault-db-data:
-  audiovault-redis-data:
-  audiovault-cache:
+  audiovault-db-data-clean-20261015:
+  audiovault-redis-data-clean-20261015:
+  audiovault-cache-clean-20261015:
   audiovault-downloads:
