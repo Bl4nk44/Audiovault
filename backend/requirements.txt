@@ -14,7 +14,7 @@ passlib[bcrypt]>=1.7.4,<1.8  # 1.9.x = unverified fork republished under this na
 bcrypt>=5.0.0
 python-multipart>=0.0.32
 aiohttp>=3.14.5
-yt-dlp>=2026.10.21
+yt-dlp>=2026.10.26
 ytmusicapi>=1.12.3
 redis>=8.1.0
 apscheduler>=3.11.3
