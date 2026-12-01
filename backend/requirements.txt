@@ -3,7 +3,7 @@ starlette>=1.10.0  # CVE-2026-54283: form() limits ignored for urlencoded (DoS)
 anyio>=4.16.0  # CVE fix — transitive przez starlette/httpx, explicit floor
 uvicorn[standard]>=0.54.0
 h11>=0.16.0
-sqlalchemy>=2.0.55,<2.1  # 2.1 removes sqlalchemy.ext.mypy plugin; models use legacy Column() (migrate to Mapped[] first)
+sqlalchemy>=2.0.58,<2.1  # 2.1 removes sqlalchemy.ext.mypy plugin; models use legacy Column() (migrate to Mapped[] first)
 asyncpg>=0.32.0
 pydantic>=2.14.1
 pydantic-core>=2.50.1
@@ -12,7 +12,7 @@ PyJWT>=2.15.1
 cryptography>=50.0.2
 passlib[bcrypt]>=1.7.4,<1.8  # 1.9.x = unverified fork republished under this name (Nov 2026); stay on 1.7.4
 bcrypt>=5.0.0
-python-multipart>=0.0.32
+python-multipart>=0.0.34
 aiohttp>=3.14.5
 # [deno]: JS runtime yt-dlp needs for YouTube signature/n-challenge solving (binary wheel, hash-locked).
 # yt-dlp-ejs: the challenge-solver scripts, shipped locally instead of fetched from GitHub at runtime.
