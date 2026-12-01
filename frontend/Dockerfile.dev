@@ -1,4 +1,5 @@
-FROM node:24-alpine
+# Image: node:24-alpine. Pinned by digest only (multi-arch index); refresh digest on bump.
+FROM docker.io/library/node@sha256:e18c3ccdf7d71619990b0e85639f506e2028a95410999cab24cc373cbd10e0ac
 
 WORKDIR /app
 

@@ -1,5 +1,6 @@
 # Build Stage
-FROM public.ecr.aws/docker/library/node:24-alpine AS build
+# Image: node:24-alpine. Pinned by digest only (multi-arch index); refresh digest on bump.
+FROM docker.io/library/node@sha256:e18c3ccdf7d71619990b0e85639f506e2028a95410999cab24cc373cbd10e0ac AS build
 
 ARG APP_VERSION=0.9.0
 ENV VITE_APP_VERSION=${APP_VERSION}
@@ -23,7 +24,8 @@ COPY frontend/ ./
 RUN npm run build
 
 # Production Stage
-FROM public.ecr.aws/docker/library/nginx:stable-alpine AS production
+# Image: nginx:stable-alpine. Pinned by digest only (multi-arch index); refresh digest on bump.
+FROM docker.io/library/nginx@sha256:8eb2b5540eae779603cc3db84b3986a15ecb5308b54303146eee9837c137b51a AS production
 
 # Patch all OS packages for known CVEs (libxml2, openssl, libexpat 2.8.2-r0
 # CVE-2026-56403..56412 et al.) — full upgrade so each rebuild picks up current fixes

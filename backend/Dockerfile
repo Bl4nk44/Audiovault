@@ -1,7 +1,9 @@
-# Pinned by digest for reproducible builds; tag kept for readability.
-# 3.14-slim-bookworm floating tag carries the latest Debian security patches
-# (fixes openssl use-after-free + CPython path-traversal CVEs). Refresh digest on bump.
-FROM public.ecr.aws/docker/library/python:3.14-slim-bookworm@sha256:86f975aca15cf04a40b399eebede9aea7c82eae084d1f1a0a6ef6bcaae871a30
+# Pinned by digest only (reproducible builds; Sonar docker:S8431 forbids tag+digest).
+# Image: python:3.14-slim-trixie (Debian 13: ffmpeg 7.1, aria2 1.37, curl 8.14). HIGH/CRITICAL OS-level
+# findings incl. unfixed: 215 vs 286 on bookworm (see AV-72).
+# Docker Hub (authenticated in CI) instead of ECR: anonymous public.ecr.aws pulls hit 429 on shared
+# runners; digests are identical on both registries. Refresh digest on bump.
+FROM docker.io/library/python@sha256:35caba83af2fe6da9a5d922f9b0156f21d1246a48278c58a08bd253303ba42e8
 
 WORKDIR /app
 
@@ -15,8 +17,10 @@ RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-reco
 # Copy dependency lock (PEP 751) + source manifest
 COPY pylock.toml backend/requirements.txt ./
 
-# Install Python dependencies from the lock for reproducible builds
-RUN pip install --no-cache-dir --only-binary :all: --require-hashes -r pylock.toml
+# Install Python dependencies from the lock for reproducible builds.
+# pip is not needed at runtime; removing it drops its vendored msgpack/setuptools (Trivy CVEs).
+RUN pip install --no-cache-dir --only-binary :all: --require-hashes -r pylock.toml \
+    && pip uninstall -y pip
 
 # Copy application code
 COPY backend/ .
