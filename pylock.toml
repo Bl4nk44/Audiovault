@@ -244,6 +244,17 @@ url = "https://files.pythonhosted.org/packages/d3/69/2c833a049475e0a3444e94c7d0a
 sha256 = "9dab55f57c74c3cad24c323bacbbd04be4705ba6eb0d92e920b1fc4837ed5079"
 
 [[packages]]
+name = "deno"
+version = "2.9.8"
+
+[[packages.wheels]]
+name = "deno-2.9.8-py3-none-manylinux_2_27_x86_64.whl"
+url = "https://files.pythonhosted.org/packages/76/21/16d41da4c0c1c966d85fbfc5af6e2ea5e55eb9aadce00b82810875fe11d0/deno-2.9.8-py3-none-manylinux_2_27_x86_64.whl"
+
+[packages.wheels.hashes]
+sha256 = "b1d1318e7deda8efd593aefa8b565a827fe71cf83aeff09d3a5ceb047444ca18"
+
+[[packages]]
 name = "dnspython"
 version = "2.9.2"
 
@@ -1023,6 +1034,17 @@ url = "https://files.pythonhosted.org/packages/30/1e/f4bf64ca733135e609696c6df77
 
 [packages.wheels.hashes]
 sha256 = "e9188e0c559905f7ee05acc1ba0b6fb3f310e7565bf6dea5f62b5300e0775e35"
+
+[[packages]]
+name = "yt-dlp-ejs"
+version = "0.8.0"
+
+[[packages.wheels]]
+name = "yt_dlp_ejs-0.8.0-py3-none-any.whl"
+url = "https://files.pythonhosted.org/packages/e3/bd/520769863744b669440a924271a6159ddd82ad5ae26b4ac4d4b69e9f8d44/yt_dlp_ejs-0.8.0-py3-none-any.whl"
+
+[packages.wheels.hashes]
+sha256 = "79300e5fca7f937a1eeede11f0456862c1b41107ce1d726871e0207424f4bdb4"
 
 [[packages]]
 name = "ytmusicapi"

@@ -14,7 +14,10 @@ passlib[bcrypt]>=1.7.4,<1.8  # 1.9.x = unverified fork republished under this na
 bcrypt>=5.0.0
 python-multipart>=0.0.32
 aiohttp>=3.14.5
-yt-dlp>=2026.10.21
+# [deno]: JS runtime yt-dlp needs for YouTube signature/n-challenge solving (binary wheel, hash-locked).
+# yt-dlp-ejs: the challenge-solver scripts, shipped locally instead of fetched from GitHub at runtime.
+yt-dlp[deno]>=2026.11.23
+yt-dlp-ejs>=0.8.0
 ytmusicapi>=1.12.3
 redis>=8.1.0
 apscheduler>=3.11.3

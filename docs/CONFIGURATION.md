@@ -51,6 +51,9 @@ SPOTIFY_HOST_PROXY=http://host.docker.internal:8765  # Host proxy for embed scra
 # See the "Download Proxy" section below for details
 DOWNLOAD_PROXY=http://privoxy:8118        # or socks5://host:1080
 
+# YouTube cookies for yt-dlp — optional, see "YouTube Cookies" below
+YTDLP_COOKIES_FILE=/run/secrets/youtube-cookies.txt
+
 # Last.fm — see LASTFM_INTEGRATION.md
 LASTFM_API_KEY=your_lastfm_api_key
 LASTFM_API_SECRET=your_lastfm_api_secret
@@ -157,6 +160,27 @@ Leave `DOWNLOAD_PROXY` unset (or empty) to keep direct connections — the defau
 ### Verifying it works
 
 Queue a download and watch your proxy's access log — the media host traffic should appear there. If the proxy is unreachable, downloads fail with a connection error in `docker compose logs backend`; they never silently fall back to a direct connection.
+
+## YouTube Cookies
+
+YouTube sometimes refuses anonymous requests from server IPs with *"Sign in to confirm you're not a bot"*. Passing cookies from a logged-in browser session to yt-dlp usually fixes it.
+
+1. Export `youtube.com` cookies in Netscape `cookies.txt` format (e.g. with a "Get cookies.txt" browser extension). Use a throwaway Google account — the file grants access to that account.
+2. Mount the file read-only into the backend container (`docker-compose.yml` → `backend.volumes`):
+
+   ```yaml
+   - ./youtube-cookies.txt:/run/secrets/youtube-cookies.txt:ro
+   ```
+
+3. Point the backend at it in `.env` and restart:
+
+   ```bash
+   YTDLP_COOKIES_FILE=/run/secrets/youtube-cookies.txt
+   ```
+
+The backend copies the file once to a private (`0600`) temp file, because yt-dlp writes refreshed cookies back after each run — the mounted original is never modified. An unreadable path is logged and ignored; downloads continue without cookies. Cookies apply to every yt-dlp call (downloads, stream resolution, search).
+
+> The backend image ships the [Deno](https://deno.com) runtime and the `yt-dlp-ejs` solver scripts, which yt-dlp needs to solve YouTube's JavaScript challenges. Both are installed from the hash-locked `pylock.toml`; nothing is fetched at runtime.
 
 ## Network & Remote Access
 

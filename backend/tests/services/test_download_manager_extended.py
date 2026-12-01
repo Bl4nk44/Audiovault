@@ -623,14 +623,51 @@ def test_cleanup_empty_directory_traversal_rejected(dm, tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_resolve_url_yt_search(dm):
+async def test_resolve_url_yt_search_falls_back_when_no_ytmusic_result(dm):
     db = MagicMock()
     download = MagicMock(source="spotify", track_id="tid", retry_count=0)
 
     with (
         patch("app.services.download_manager.fallback_service.get_fallback_instruction") as mock_fi,
         patch.object(dm, "get_track_info", new_callable=AsyncMock, return_value=None),
+        patch("app.services.download_manager.YouTubeService") as mock_yt,
     ):
+        mock_yt.return_value.search.return_value = []
+        mock_fi.return_value = {"type": "yt_search", "value": "Artist Title"}
+        result = await dm._resolve_url(db, download)
+
+    assert result == "ytsearch1:Artist Title"
+
+
+@pytest.mark.asyncio
+async def test_resolve_url_yt_search_prefers_youtube_music_song(dm):
+    db = MagicMock()
+    download = MagicMock(source="spotify", track_id="tid", retry_count=0)
+
+    with (
+        patch("app.services.download_manager.fallback_service.get_fallback_instruction") as mock_fi,
+        patch.object(dm, "get_track_info", new_callable=AsyncMock, return_value=None),
+        patch("app.services.download_manager.YouTubeService") as mock_yt,
+    ):
+        mock_yt.return_value.search.return_value = [{"id": "abc123XYZ_-"}]
+        mock_fi.return_value = {"type": "yt_search", "value": "Artist Title"}
+        result = await dm._resolve_url(db, download)
+
+    assert result == "https://www.youtube.com/watch?v=abc123XYZ_-"
+    mock_yt.return_value.search.assert_called_once_with("Artist Title", 1, "song")
+
+
+@pytest.mark.asyncio
+async def test_resolve_url_yt_search_falls_back_when_ytmusic_fails(dm):
+    db = MagicMock()
+    download = MagicMock(source="spotify", track_id="tid", retry_count=0)
+
+    with (
+        patch("app.services.download_manager.fallback_service.get_fallback_instruction") as mock_fi,
+        patch.object(dm, "get_track_info", new_callable=AsyncMock, return_value=None),
+        patch("app.services.download_manager.YouTubeService") as mock_yt,
+    ):
+        mock_yt.return_value.search.side_effect = RuntimeError("ytmusic down")
         mock_fi.return_value = {"type": "yt_search", "value": "Artist Title"}
         result = await dm._resolve_url(db, download)
 

@@ -54,6 +54,10 @@ class Settings(BaseSettings):
     # Subsonic streaming) connects directly. Auth via user:pass@ in the URL.
     DOWNLOAD_PROXY: str | None = None
 
+    # Optional Netscape-format cookies.txt for yt-dlp (helps when YouTube asks
+    # to "confirm you're not a bot"). Copied to a private temp file at first use.
+    YTDLP_COOKIES_FILE: str | None = None
+
     # Genius API for lyrics
     GENIUS_API_TOKEN: str | None = None
 
@@ -124,6 +128,15 @@ class Settings(BaseSettings):
         if not v.startswith(allowed):
             raise ValueError(f"DOWNLOAD_PROXY must start with one of: {', '.join(allowed)}")
         return v
+
+    @field_validator("YTDLP_COOKIES_FILE", mode="before")
+    @classmethod
+    def validate_ytdlp_cookies_file(cls, v: str | None) -> str | None:
+        if not v:
+            return None
+        if not os.path.isabs(v):
+            raise ValueError("YTDLP_COOKIES_FILE must be an absolute path inside the container")
+        return os.path.normpath(v)
 
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=True, extra="ignore")
 
