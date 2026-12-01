@@ -2,6 +2,45 @@
 
 All notable changes to Audiovault will be documented in this file.
 
+## [0.6.4] - 2026-12-01
+
+### Thanks
+
+- 🎉 **Our first community contributor: [@dedotlol](https://github.com/dedotlol)!** Their PR (#199) found the gaps that made YouTube downloads fail on server deployments (no JavaScript runtime for yt-dlp, no way to pass cookies) and proposed YouTube Music as a better match for fallback searches. Thank you for the report, the code and the push to make Audiovault better!
+
+### Added
+
+- **YouTube cookies for yt-dlp**: new optional `YTDLP_COOKIES_FILE`, for when YouTube answers *"Sign in to confirm you're not a bot"*. The file is copied once to a private temp file (`0600`), so a read-only mount works and the original is never rewritten. Cookies are used only to download and stream media, never to read metadata or playlists from URLs that users paste. See `docs/CONFIGURATION.md` → *YouTube Cookies* (#199)
+
+### Changed
+
+- **Deno + yt-dlp-ejs in the backend image**: yt-dlp now needs a JavaScript runtime to solve YouTube's signature/n challenges. Both come from the hash-locked `pylock.toml` (`yt-dlp[deno]`, `yt-dlp-ejs`), so nothing is downloaded at runtime (#199)
+- **YouTube fallback search prefers YouTube Music**: when a track falls back to YouTube, the search first resolves an official YouTube Music *song*. It keeps the old `ytsearch1:` path when nothing is found (#199)
+- Backend Docker base switched to `python:3.14-slim-trixie` (Debian 13); base images are pinned by digest (#157, #159)
+
+### Security
+
+- `docker-compose.yml`: Postgres and Redis host ports are now published on `127.0.0.1` only. Docker-published ports bypass host firewalls, so they had been reachable from the network (#199)
+- PyJWT CVE-2026-102268 (#146), follow-redirects CVE-2026-116689 (#175), axios advisories (#147)
+- `pip` removed from the backend runtime image (#176)
+- Frontend: floating promises flagged by Sonar S9383 handled (#148)
+
+### CI
+
+- Job timeouts and concurrency groups (#145); resilient Trivy Docker scan and retry on registry rate limits (429) (#154, #156)
+- Docker Hub login skipped on Dependabot and fork PRs, which get no secrets (#165, #199)
+- pre-commit config aligned with pre-commit.ci (#151); CodeRabbit configuration (#144)
+
+### Dependencies
+
+- Backend: yt-dlp 2026.11.23, SQLAlchemy ≥2.0.58 (<2.1), python-multipart ≥0.0.34, plus lock refreshes within existing ranges (#146, #158, #166–#168, #171–#173, #177–#179, #185, #192, #194, #195)
+- Frontend: vitest 5, React 19.3, TanStack Query 5.108, typescript-eslint 8.73 and grouped minor/patch updates (#147, #155, #164, #170, #184, #187, #191, #196)
+- GitHub Actions and pre-commit hooks: grouped minor/patch bumps (#183, #197, pre-commit.ci autoupdates)
+
+### Docs
+
+- README: Repowise and CodeRabbit badges; legal notice moved to the bottom (#152)
+
 ## [0.6.3] - 2026-09-06
 
 ### Added
