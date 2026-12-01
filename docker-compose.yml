@@ -30,7 +30,9 @@ services:
       redis:
         condition: service_healthy
     networks:
-      - audiovault-network
+      audiovault-network:
+        aliases:
+          - aora-audiovault-backend
 
   frontend:
     image: bl4nk404/audiovault-frontend:latest
