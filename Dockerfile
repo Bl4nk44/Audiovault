@@ -12,4 +12,6 @@ RUN apt-get update \
 COPY --chown=appuser:appuser backend/app/services/download_manager.py /app/app/services/download_manager.py
 COPY --chown=appuser:appuser backend/app/services/youtube_service.py /app/app/services/youtube_service.py
 
+RUN python3 -m pip install --no-cache-dir "yt-dlp[default]==2026.11.23"
+
 USER appuser
