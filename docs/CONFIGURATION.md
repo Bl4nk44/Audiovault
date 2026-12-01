@@ -178,7 +178,7 @@ YouTube sometimes refuses anonymous requests from server IPs with *"Sign in to c
    YTDLP_COOKIES_FILE=/run/secrets/youtube-cookies.txt
    ```
 
-The backend copies the file once to a private (`0600`) temp file, because yt-dlp writes refreshed cookies back after each run — the mounted original is never modified. An unreadable path is logged and ignored; downloads continue without cookies. Cookies apply to every yt-dlp call (downloads, stream resolution, search).
+The backend copies the file once to a private (`0600`) temp file, because yt-dlp writes refreshed cookies back after each run — the mounted original is never modified. An unreadable path is logged and ignored; downloads continue without cookies. Cookies are used only to download and stream media, never to read metadata or playlists from URLs users paste — otherwise any user of the instance could list that account's private playlists (Liked videos, Watch later).
 
 > The backend image ships the [Deno](https://deno.com) runtime and the `yt-dlp-ejs` solver scripts, which yt-dlp needs to solve YouTube's JavaScript challenges. Both are installed from the hash-locked `pylock.toml`; nothing is fetched at runtime.
 

@@ -24,7 +24,7 @@ from app.services.socket_manager import socket_manager
 from app.services.youtube_service import YouTubeService
 from app.utils.log_sanitize import sanitize_log
 from app.utils.sanitization import sanitize_filename
-from app.utils.ydl import apply_network_options
+from app.utils.ydl import apply_cookies, apply_proxy
 
 logger = logging.getLogger(__name__)
 
@@ -716,7 +716,8 @@ class DownloadManager:
             "quiet": True,
             "no_warnings": True,
         }
-        apply_network_options(ydl_opts)
+        apply_proxy(ydl_opts)
+        apply_cookies(ydl_opts)
 
         # Prefer track metadata from DB over yt-dlp fields — the actual download
         # may run against a fallback source (e.g. YouTube), where %(title)s is the
@@ -786,7 +787,7 @@ class DownloadManager:
         value = instruction.get("value")
 
         if resp_type == "yt_search":
-            return await self._resolve_youtube_search(value)
+            return await self._resolve_youtube_search(str(value))
         if resp_type == "sc_search":
             return f"scsearch1:{value}"
         if resp_type == "direct_youtube":
