@@ -57,7 +57,8 @@ services:
       timeout: 5s
       retries: 5
     ports:
-      - "15432:5432"
+      # Loopback only: Docker-published ports bypass host firewalls (ufw).
+      - "127.0.0.1:15432:5432"
     networks:
       - audiovault-network
 
@@ -74,7 +75,8 @@ services:
       timeout: 5s
       retries: 5
     ports:
-      - "16379:6379"
+      # Loopback only: Redis runs without auth here; never publish it on 0.0.0.0.
+      - "127.0.0.1:16379:6379"
     networks:
       - audiovault-network
 

@@ -21,6 +21,7 @@ async def test_extract_direct_url_passes_proxy_to_ytdlp():
         patch("app.api.v1.stream.yt_dlp.YoutubeDL", side_effect=fake_ytdl),
     ):
         mock_settings.DOWNLOAD_PROXY = "http://privoxy:8118"
+        mock_settings.YTDLP_COOKIES_FILE = None
         await _extract_direct_url("https://www.youtube.com/watch?v=test")
 
     assert captured["proxy"] == "http://privoxy:8118"

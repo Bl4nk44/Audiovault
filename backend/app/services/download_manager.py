@@ -21,9 +21,10 @@ from app.models.track import Track
 from app.schemas.download import DownloadCreate
 from app.services.fallback_service import fallback_service
 from app.services.socket_manager import socket_manager
+from app.services.youtube_service import YouTubeService
 from app.utils.log_sanitize import sanitize_log
 from app.utils.sanitization import sanitize_filename
-from app.utils.ydl import apply_proxy
+from app.utils.ydl import apply_cookies, apply_proxy
 
 logger = logging.getLogger(__name__)
 
@@ -716,6 +717,7 @@ class DownloadManager:
             "no_warnings": True,
         }
         apply_proxy(ydl_opts)
+        apply_cookies(ydl_opts)
 
         # Prefer track metadata from DB over yt-dlp fields — the actual download
         # may run against a fallback source (e.g. YouTube), where %(title)s is the
@@ -758,6 +760,23 @@ class DownloadManager:
             return f"scsearch1:{track_info.artist} - {track_info.title}"
         return ""
 
+    async def _resolve_youtube_search(self, query: str) -> str:
+        """Resolve a fallback query to a YouTube Music song, else plain ytsearch.
+
+        YouTube Music "song" results are the official audio uploads, so they match
+        far better than the top hit of a generic YouTube search (live versions,
+        lyric videos, covers). Any lookup failure keeps the old ytsearch1 path.
+        """
+        try:
+            results = await asyncio.to_thread(YouTubeService().search, query, 1, "song")
+            video_id = results[0].get("id") if results else None
+            if video_id:
+                return f"https://www.youtube.com/watch?v={video_id}"
+            logger.info("No YouTube Music song for fallback query %s; using ytsearch", sanitize_log(query))
+        except Exception as e:  # ytmusicapi raises bare Exception subclasses on API changes
+            logger.warning("YouTube Music fallback search failed for %s: %s", sanitize_log(query), e)
+        return f"ytsearch1:{query}"
+
     async def _resolve_url(self, db: AsyncSession, download: Download) -> str:
         attempt = (download.retry_count or 0) + 1
         track_info = await self.get_track_info(db, str(download.track_id)) if download.track_id else None
@@ -768,7 +787,7 @@ class DownloadManager:
         value = instruction.get("value")
 
         if resp_type == "yt_search":
-            return f"ytsearch1:{value}"
+            return await self._resolve_youtube_search(str(value))
         if resp_type == "sc_search":
             return f"scsearch1:{value}"
         if resp_type == "direct_youtube":
