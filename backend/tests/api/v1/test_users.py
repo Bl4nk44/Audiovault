@@ -46,6 +46,13 @@ async def test_update_password(client: AsyncClient, admin_token_headers):
     assert response.json()["status"] == "success"
 
 
+def test_user_model_has_no_subsonic_password_column():
+    """Unsalted MD5 of the password must never be persisted (Sonar S4790)."""
+    from app.models.user import User
+
+    assert not hasattr(User, "subsonic_password")
+
+
 @pytest.mark.asyncio
 async def test_update_password_short(client: AsyncClient, admin_token_headers):
     payload = {"current_password": "admin", "new_password": "123"}
