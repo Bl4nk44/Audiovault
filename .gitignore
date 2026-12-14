@@ -92,3 +92,6 @@ CLAUDE.md
 .semgrep/guardian.yml
 .claudeignore
 docs/superpowers/
+
+# repowise owner-digest key (local)
+.repowise/events.key
