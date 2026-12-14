@@ -38,7 +38,6 @@ class User(Base):
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
 
     # Subsonic authentication
-    subsonic_password: Mapped[str | None] = mapped_column(String(100), nullable=True)
     subsonic_salt: Mapped[str | None] = mapped_column(String(100), nullable=True)
 
     # Last.fm integration
