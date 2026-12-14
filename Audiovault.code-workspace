@@ -1,8 +1,11 @@
 {
   "folders": [
-	{
-		"path": "."
-	}
-],
-  "settings": {}
+    {
+      "path": ".",
+    },
+  ],
+  "settings": {
+    "repowise.diagnostics.enabled": true,
+    "repowise.server.autoStart": "always",
+  },
 }
