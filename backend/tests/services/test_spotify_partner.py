@@ -695,3 +695,37 @@ async def test_scan_js_urls_picks_operations_own_hash():
     http.get = AsyncMock(return_value=resp)
     found, _ = await client._scan_js_urls(http, ["https://js"], "searchTracks", collect_lazy=False)
     assert found == "a" * 64
+
+
+@pytest.mark.asyncio
+async def test_get_playlist_truncated_result_not_cached():
+    """A page fetch that fails mid-pagination must not poison the cache."""
+
+    client = SpotifyPartnerClient()
+    item = {
+        "itemV2": {
+            "__typename": "TrackResponseWrapper",
+            "data": {
+                "uri": "spotify:track:t1",
+                "name": "T",
+                "artists": {"items": [{"profile": {"name": "A"}, "uri": "spotify:artist:a1"}]},
+                "albumOfTrack": {"name": "Alb"},
+                "trackDuration": {"totalMilliseconds": 1000},
+            },
+        }
+    }
+    first = {"data": {"playlistV2": {"name": "P", "content": {"totalCount": 999, "items": [item]}}}}
+
+    with patch("app.core.cache.cache_manager") as mock_cache:
+        mock_cache.get = AsyncMock(return_value=None)
+        mock_cache.set = AsyncMock()
+        with patch.object(client, "_query", new_callable=AsyncMock, side_effect=[first, None]):
+            result = await client.get_playlist("pl1")
+        assert result is not None
+        mock_cache.set.assert_not_called()
+
+
+def test_playlist_cache_ttl_shorter_than_watchlist_interval():
+    from app.services import spotify_partner
+
+    assert spotify_partner._CACHE_TTL_PLAYLIST < 60 * 60
