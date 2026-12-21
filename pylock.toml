@@ -1037,14 +1037,14 @@ sha256 = "e9188e0c559905f7ee05acc1ba0b6fb3f310e7565bf6dea5f62b5300e0775e35"
 
 [[packages]]
 name = "yt-dlp-ejs"
-version = "0.8.0"
+version = "0.9.0"
 
 [[packages.wheels]]
-name = "yt_dlp_ejs-0.8.0-py3-none-any.whl"
-url = "https://files.pythonhosted.org/packages/e3/bd/520769863744b669440a924271a6159ddd82ad5ae26b4ac4d4b69e9f8d44/yt_dlp_ejs-0.8.0-py3-none-any.whl"
+name = "yt_dlp_ejs-0.9.0-py3-none-any.whl"
+url = "https://files.pythonhosted.org/packages/96/5b/283da7401a1450e3da44781dc95c6877ffb66769094e4cccf2a3f5443a66/yt_dlp_ejs-0.9.0-py3-none-any.whl"
 
 [packages.wheels.hashes]
-sha256 = "79300e5fca7f937a1eeede11f0456862c1b41107ce1d726871e0207424f4bdb4"
+sha256 = "26645e3c6ef8cf9fe1ecd99fbbc56c4e2571ee00d0e405bf042b8ceeed55659b"
 
 [[packages]]
 name = "ytmusicapi"

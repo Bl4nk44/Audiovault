@@ -17,7 +17,7 @@ aiohttp>=3.14.5
 # [deno]: JS runtime yt-dlp needs for YouTube signature/n-challenge solving (binary wheel, hash-locked).
 # yt-dlp-ejs: the challenge-solver scripts, shipped locally instead of fetched from GitHub at runtime.
 yt-dlp[deno]>=2026.11.23
-yt-dlp-ejs>=0.8.0
+yt-dlp-ejs>=0.9.0
 ytmusicapi>=1.12.3
 redis>=8.1.0
 apscheduler>=3.11.3
