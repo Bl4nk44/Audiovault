@@ -65,7 +65,7 @@ _CURRENT_CLIENT_VERSIONS = [
     "1.2.88.358.g7ab1e484",
 ]
 
-_CACHE_TTL_PLAYLIST = 86400  # 24h
+_CACHE_TTL_PLAYLIST = 300  # 5 min; must stay well below the 60 min watchlist sync or new tracks are missed
 
 # Jitter range between paginated requests (ms) — mimics human/browser timing
 _PAGE_JITTER_MS = (150, 600)
@@ -480,7 +480,9 @@ class SpotifyPartnerClient:
             "tracks": tracks,
         }
 
-        await self._cache_set_playlist(cache_key, result)
+        # Don't cache a playlist truncated by a failed page fetch.
+        if len(tracks) >= total:
+            await self._cache_set_playlist(cache_key, result)
         return result
 
     async def search_tracks(self, query: str, limit: int = 20) -> list[dict[str, Any]]:
