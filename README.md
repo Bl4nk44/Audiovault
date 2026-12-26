@@ -15,7 +15,6 @@
 [![Nuclei](https://img.shields.io/badge/DAST-Nuclei-9B59B6?logoColor=white)](https://nuclei.projectdiscovery.io/)
 [![Trivy](https://img.shields.io/badge/Container-Trivy-1904DA?logo=aquasecurity&logoColor=white)](https://trivy.dev/)
 [![Socket](https://img.shields.io/badge/Supply_Chain-Socket-7C3AED?logoColor=white)](https://socket.dev/)
-[![CodeRabbit Reviews](https://img.shields.io/coderabbit/prs/github/Bl4nk44/Audiovault?logo=coderabbit&label=CodeRabbit)](https://coderabbit.ai/)
 [![Repowise](https://img.shields.io/badge/Code_Intelligence-Repowise-5B5BD6)](https://repowise.dev/)
 [![codecov](https://codecov.io/gh/Bl4nk44/Audiovault/branch/main/graph/badge.svg)](https://codecov.io/gh/Bl4nk44/Audiovault)
 [![Build Status](https://github.com/Bl4nk44/Audiovault/actions/workflows/ci.yml/badge.svg)](https://github.com/Bl4nk44/Audiovault/actions)
