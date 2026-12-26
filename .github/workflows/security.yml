@@ -92,6 +92,7 @@ jobs:
           severity: 'CRITICAL,HIGH'
           scanners: 'vuln'
           ignore-unfixed: true
+          exit-code: '1'
 
   # ==============================================
   # Trivy Docker Image Scanning
@@ -210,6 +211,16 @@ jobs:
           name: trivy-docker-${{ matrix.image.name }}
           path: trivy-docker-${{ matrix.image.name }}.json
 
+      - name: Fail on fixable CRITICAL/HIGH image CVEs
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: 'audiovault-${{ matrix.image.name }}:test'
+          format: 'table'
+          severity: 'CRITICAL,HIGH'
+          scanners: 'vuln'
+          ignore-unfixed: true
+          exit-code: '1'
+
   # ==============================================
   # Semgrep Static Analysis
   # ==============================================
@@ -228,16 +239,14 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Run Semgrep (SARIF — fails job on findings)
+      - name: Run Semgrep (SARIF report, all severities)
         run: |
           semgrep scan \
             --config .semgrep.yml \
             --config auto \
             --sarif \
             --output semgrep-results.sarif \
-            --error \
             --verbose
-        continue-on-error: true
 
       - name: Run Semgrep (JSON artifact)
         run: |
@@ -268,6 +277,9 @@ jobs:
         with:
           sarif_file: semgrep-results.sarif
           category: semgrep
+
+      - name: Fail on ERROR findings
+        run: semgrep scan --config .semgrep.yml --config auto --severity ERROR --error
 
   # ==============================================
   # Secret Scanning
