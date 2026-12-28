@@ -25,7 +25,7 @@ RUN npm run build
 
 # Production Stage
 # Image: nginx:stable-alpine. Pinned by digest only (multi-arch index); refresh digest on bump.
-FROM docker.io/library/nginx@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce AS production
+FROM docker.io/library/nginx@sha256:d7651a0bea498cc758e97b83fd83bfd43971169f4a5ef8009ccda1cec48813e7 AS production
 
 # Patch all OS packages for known CVEs (libxml2, openssl, libexpat 2.8.2-r0
 # CVE-2026-56403..56412 et al.) — full upgrade so each rebuild picks up current fixes
