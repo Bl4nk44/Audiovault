@@ -1056,3 +1056,29 @@ async def test_update_track_from_file_updates(dm, tmp_path):
         await dm._update_track_from_file(db, download)
 
     assert download.track.title == "New Title"
+
+
+@pytest.mark.asyncio
+async def test_all_events_go_to_the_download_owner(dm):
+    download = MagicMock(id=uuid.uuid4(), user_id=uuid.uuid4(), file_path=None, retry_count=0)
+    db = AsyncMock()
+    db.execute.return_value = MagicMock(scalar_one_or_none=MagicMock(return_value=download))
+
+    with (
+        patch("app.services.download_manager.socket_manager.emit", new_callable=AsyncMock) as emit,
+        patch.object(dm, "update_progress_db", new_callable=AsyncMock),
+    ):
+        await dm._notify_start(download)
+        await dm._notify_processing(download)
+        await dm._notify_completion(download)
+        await dm._handle_error(db, download, Exception("DOWNLOAD_PAUSED"))
+        await dm._handle_error(db, download, ValueError("boom"))
+        await dm.cancel_download(db, str(download.id))
+        progress = {"downloaded_bytes": 1, "total_bytes": 2}
+        await asyncio.to_thread(dm._handle_progress_update, progress, download.id, download, asyncio.get_running_loop())
+        await asyncio.sleep(0.05)
+
+    assert [c.args[0].removeprefix("download:") for c in emit.await_args_list] == [
+        "progress", "processing", "completed", "paused", "error", "cancelled", "progress",
+    ]  # fmt: skip
+    assert all(c.kwargs == {"user_id": download.user_id} for c in emit.await_args_list)

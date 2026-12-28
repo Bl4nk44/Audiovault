@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { io, Socket } from "socket.io-client";
+import api from "../services/api";
 
 /**
  * Hook that connects to the backend Socket.IO server and bridges events
@@ -13,27 +14,36 @@ export function useSocketEvents() {
     const apiUrl = import.meta.env.VITE_API_URL || "";
     const wsUrl = apiUrl.replace(/\/api\/v1\/?$/, "") || globalThis.location.origin;
 
-    console.log("[Socket.IO] Connecting to:", wsUrl);
-
     const socket = io(wsUrl, {
       path: "/socket.io",
+      // Read on every (re)connect, so a refreshed token is picked up
+      auth: (cb) => cb({ token: localStorage.getItem("access_token") }),
       transports: ["websocket", "polling"],
       reconnectionAttempts: 5,
       reconnectionDelay: 1000,
     });
 
     socketRef.current = socket;
+    let authRetried = false;
+    let unmounted = false;
 
     socket.on("connect", () => {
-      console.log("[Socket.IO] Connected:", socket.id);
+      authRetried = false;
     });
 
-    socket.on("disconnect", (reason) => {
-      console.log("[Socket.IO] Disconnected:", reason);
-    });
-
-    socket.on("connect_error", (error) => {
+    socket.on("connect_error", async (error) => {
       console.error("[Socket.IO] Connection error:", error.message);
+
+      // An active socket retries by itself; a refused one does not. The usual cause is an expired
+      // access token, which any API call refreshes through the axios interceptor.
+      if (socket.active || authRetried) return;
+      authRetried = true;
+      try {
+        await api.get("/users/me");
+        if (!unmounted) socket.connect();
+      } catch {
+        // The interceptor has already logged the user out if the session is gone
+      }
     });
 
     // Bridge download events to global CustomEvents
@@ -62,7 +72,7 @@ export function useSocketEvents() {
     });
 
     return () => {
-      console.log("[Socket.IO] Cleaning up connection");
+      unmounted = true;
       socket.disconnect();
     };
   }, []);
