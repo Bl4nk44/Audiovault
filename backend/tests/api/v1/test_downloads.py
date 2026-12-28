@@ -61,6 +61,38 @@ async def test_retry_download(client, admin_token_headers, sample_download, db_s
     assert response.json()["status"] == "success"
 
 
+CONTROLS = [("pause", "pause_download"), ("resume", "resume_download"), ("retry", "resume_download")]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("action, method", CONTROLS)
+async def test_owner_controls_download(client, admin_token_headers, sample_download, action, method):
+    from app.services.download_manager import download_manager
+
+    response = await client.post(f"/api/v1/downloads/{sample_download.id}/{action}", headers=admin_token_headers)
+
+    assert response.status_code == 200
+    getattr(download_manager, method).assert_called_once()
+    assert str(sample_download.id) in getattr(download_manager, method).call_args.args
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("action, method", CONTROLS)
+async def test_other_user_cannot_control_download(client, normal_user_token_headers, sample_download, action, method):
+    from app.services.download_manager import download_manager
+
+    response = await client.post(f"/api/v1/downloads/{sample_download.id}/{action}", headers=normal_user_token_headers)
+
+    assert response.status_code == 404
+    getattr(download_manager, method).assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_other_user_cannot_delete_download(client, normal_user_token_headers, sample_download):
+    response = await client.delete(f"/api/v1/downloads/{sample_download.id}", headers=normal_user_token_headers)
+    assert response.status_code == 404
+
+
 @pytest.mark.asyncio
 async def test_delete_download(client, admin_token_headers, sample_download, db_session):
     response = await client.delete(f"/api/v1/downloads/{sample_download.id}", headers=admin_token_headers)
