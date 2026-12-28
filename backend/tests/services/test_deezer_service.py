@@ -199,3 +199,23 @@ async def test_search_retries_on_quota_error(deezer_service):
         assert mock_get.call_count == 2
         assert len(results) == 1
         assert results[0]["id"] == "5"
+
+
+@pytest.mark.asyncio
+async def test_related_artists_and_radio():
+    service = DeezerService()
+    responses = {
+        "/artist/1/related": {"data": [{"id": 2, "name": "Blur", "picture_medium": "https://img/b"}]},
+        "/artist/1/radio": {
+            "data": [{"id": 3, "title": "Song 2", "duration": 120, "artist": {"name": "Blur"}, "album": {}}]
+        },
+    }
+
+    async def fetch(path, params=None):
+        return responses.get(path)
+
+    with patch.object(service, "_fetch", side_effect=fetch):
+        assert [a["name"] for a in await service.get_related_artists("1")] == ["Blur"]
+        assert [(t["id"], t["artist"]) for t in await service.get_artist_radio("1")] == [("3", "Blur")]
+        assert await service.get_related_artists("9") == []
+        assert await service.get_artist_radio("9") == []

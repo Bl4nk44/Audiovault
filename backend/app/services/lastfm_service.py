@@ -36,6 +36,26 @@ class LastfmRateLimitError(LastfmAPIError):
     pass
 
 
+class LastfmProRequiredError(LastfmAPIError):
+    """The owner of the API key has no Last.fm Pro.
+
+    Since 2026-12-01 keys of free accounts may only call the auth and scrobble methods.
+    """
+
+
+PRO_REQUIRED_ERROR_CODE = 33
+PRO_REQUIRED_RETRY_SECONDS = 3600
+
+
+def _is_pro_required(response: httpx.Response) -> bool:
+    if response.status_code != 403:
+        return False
+    try:
+        return response.json().get("error") == PRO_REQUIRED_ERROR_CODE
+    except ValueError, AttributeError:
+        return False
+
+
 LASTFM_TEXT_KEY = "#text"
 
 
@@ -45,6 +65,8 @@ class LastfmService:
     # Class-level rate limiter (shared across instances)
     _request_times: list = []
     _rate_lock = asyncio.Lock()
+    # Read methods are skipped until this monotonic time after a "Pro required" answer
+    _pro_required_until: float = 0.0
 
     def __init__(self):
         self.client = httpx.AsyncClient(base_url=self.BASE_URL, timeout=10.0)
@@ -80,6 +102,10 @@ class LastfmService:
         return hashlib.md5(sig_str.encode("utf-8")).hexdigest()  # nosec B324  # noqa: S324
 
     async def _request(self, method: str, params: dict[str, Any], signed: bool = False) -> dict[str, Any]:
+        # auth.* stays free for every key, so connecting an account must still go through
+        if not method.startswith("auth.") and time.monotonic() < LastfmService._pro_required_until:
+            raise LastfmProRequiredError(f"{method} requires Last.fm Pro")
+
         # Apply rate limiting before each request
         await self._rate_limit()
 
@@ -93,6 +119,11 @@ class LastfmService:
 
         try:
             response = await self.client.get("/", params=params)
+
+            if _is_pro_required(response):
+                LastfmService._pro_required_until = time.monotonic() + PRO_REQUIRED_RETRY_SECONDS
+                logger.warning("Last.fm refused %s: the API key owner needs Last.fm Pro", method)
+                raise LastfmProRequiredError(f"{method} requires Last.fm Pro")
 
             if response.status_code == 429:
                 raise LastfmRateLimitError("Rate limit exceeded")

@@ -2,8 +2,10 @@ import asyncio
 import json
 import logging
 import random
+from collections import Counter
 from datetime import datetime
-from typing import TYPE_CHECKING
+from itertools import chain, zip_longest
+from typing import TYPE_CHECKING, Any
 
 from app.core.cache import cache_manager
 from app.models.user import User
@@ -36,9 +38,9 @@ class HybridRecommendationEngine:
     """Generates recommendations from a user's listening history.
 
     Seeds come from whichever :class:`ListeningProvider` the user picked
-    (Last.fm or ListenBrainz); the similarity expansion + final scoring is
-    always Last.fm's public graph (``expansion``), and cover art is back-filled
-    from Deezer.
+    (Last.fm or ListenBrainz), or from another connected one when that provider
+    has none. Last.fm's similarity graph (``expansion``) expands them; it needs an
+    API key whose owner has Last.fm Pro, so Deezer fills whatever it leaves empty.
     """
 
     def __init__(
@@ -46,10 +48,12 @@ class HybridRecommendationEngine:
         provider: ListeningProvider | None = None,
         credentials: ProviderCredentials | None = None,
         expansion: LastfmService | None = None,
+        fallbacks: list[tuple[ListeningProvider, ProviderCredentials]] | None = None,
     ) -> None:
         self.provider = provider
         self.credentials = credentials
         self.expansion = expansion or LastfmService()
+        self.fallbacks = fallbacks or []
         self.cache = cache_manager
 
     @classmethod
@@ -69,7 +73,8 @@ class HybridRecommendationEngine:
         elif connected:
             provider, credentials = connected[0]
 
-        return cls(provider=provider, credentials=credentials)
+        fallbacks = [(prov, creds) for prov, creds in connected if provider and prov is not provider]
+        return cls(provider=provider, credentials=credentials, fallbacks=fallbacks)
 
     @property
     def is_connected(self) -> bool:
@@ -107,11 +112,17 @@ class HybridRecommendationEngine:
         if not self.is_connected:
             return [], []
         assert self.provider is not None and self.credentials is not None
-        try:
-            return await self.provider.get_seeds(self.credentials, variety=variety)
-        except (ListeningError, LastfmError) as e:
-            logger.warning("Seed fetch failed (%s): %s", self.provider.name, e)
-            return [], []
+        for provider, credentials in [(self.provider, self.credentials), *self.fallbacks]:
+            try:
+                seed_tracks, seed_artists = await provider.get_seeds(credentials, variety=variety)
+            except (ListeningError, LastfmError) as e:
+                logger.warning("Seed fetch failed (%s): %s", provider.name, e)
+                continue
+            if seed_tracks or seed_artists:
+                self.provider, self.credentials = provider, credentials
+                # ListenBrainz has no artist stats for new accounts, only recent listens
+                return seed_tracks, seed_artists or list(dict.fromkeys(artist for _, artist in seed_tracks))
+        return [], []
 
     async def _expand_tracks(
         self, seed_tracks: list[tuple[str, str]], seed_artists: list[str], variety: bool
@@ -153,6 +164,55 @@ class HybridRecommendationEngine:
             deezer = DeezerService()
             await asyncio.gather(*[self._fill_artist_image(deezer, a) for a in artists])
         return artists
+
+    async def _deezer_similar(self, deezer: DeezerService, artist_name: str) -> tuple[list, list]:
+        """Radio tracks and related artists for one seed artist."""
+        try:
+            found = await deezer.search_artists(artist_name, limit=1)
+            if not found and "," in artist_name:
+                # Scrobbles often join collaborators: "Sido, Gzuz, Estikay"
+                found = await deezer.search_artists(artist_name.split(",")[0].strip(), limit=1)
+            if not found:
+                return [], []
+            artist_id = found[0]["id"]
+            return await deezer.get_artist_radio(artist_id), await deezer.get_related_artists(artist_id)
+        except Exception as e:
+            logger.warning("Deezer similarity failed for %s: %s", sanitize_log(artist_name), sanitize_log(e))
+            return [], []
+
+    async def _recommend_from_deezer(
+        self, seed_tracks: list[tuple[str, str]], seed_artists: list[str], variety: bool
+    ) -> tuple[list[RecommendedTrack], list[RecommendedArtist]]:
+        """Similar tracks and artists from Deezer's public API, which needs no key."""
+        seeds = random.sample(seed_artists, len(seed_artists)) if variety else seed_artists
+        deezer = DeezerService()
+        similar = await asyncio.gather(*[self._deezer_similar(deezer, name) for name in seeds[:10]])
+
+        known_tracks = {(name.lower(), artist.lower()) for name, artist in seed_tracks}
+        known_artists = {name.lower() for name in seed_artists}
+
+        def ranked(batches: list[list[dict[str, Any]]]) -> list[dict[str, Any]]:
+            # Most often suggested first; ties alternate between seeds so one artist cannot fill the page
+            items = [item for item in chain.from_iterable(zip_longest(*batches)) if item]
+            by_id = {item["id"]: item for item in items}
+            return [by_id[item_id] for item_id, _ in Counter(item["id"] for item in items).most_common()]
+
+        tracks = [
+            RecommendedTrack(
+                name=t["title"],
+                artist=t["artist"],
+                url=f"https://www.deezer.com/track/{t['id']}",
+                image_url=t["image_url"],
+            )
+            for t in ranked([radio for radio, _ in similar])
+            if (t["title"].lower(), t["artist"].lower()) not in known_tracks
+        ]
+        artists = [
+            RecommendedArtist(name=a["name"], url=f"https://www.deezer.com/artist/{a['id']}", image_url=a["image_url"])
+            for a in ranked([related for _, related in similar])
+            if a["name"].lower() not in known_artists
+        ]
+        return tracks[:60], artists[:24]
 
     async def _search_deezer_playlists_for_artist(self, deezer: DeezerService, artist_name: str) -> list:
         try:
@@ -209,8 +269,13 @@ class HybridRecommendationEngine:
         seed_tracks, seed_artists = await self._gather_seeds(variety)
         tracks = await self._expand_tracks(seed_tracks, seed_artists, variety)
         artists = await self._fetch_artists(variety)
+        if seed_artists and not (tracks and artists):
+            deezer_tracks, deezer_artists = await self._recommend_from_deezer(seed_tracks, seed_artists, variety)
+            tracks, artists = tracks or deezer_tracks, artists or deezer_artists
         playlists = await self._fetch_playlists(seed_artists)
 
+        # _gather_seeds may have switched to another connected provider
+        provider_name = self.provider.name if self.provider else "none"
         used_source = f"{provider_name}+deezer" if (tracks or artists or playlists) else "unknown"
 
         response = RecommendationResponse(

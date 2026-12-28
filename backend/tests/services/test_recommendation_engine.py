@@ -43,8 +43,9 @@ def _no_network_deezer():
     deezer = AsyncMock()
     deezer.search.return_value = []
     deezer.search_playlists.return_value = []
+    deezer.search_artists.return_value = []
     with patch("app.services.recommendation_engine.DeezerService", return_value=deezer):
-        yield
+        yield deezer
 
 
 @pytest.fixture
@@ -207,3 +208,87 @@ async def test_for_user_nothing_connected_gives_disconnected_engine():
         engine = await HybridRecommendationEngine.for_user(user, db=NO_DB)
 
     assert engine.is_connected is False
+
+
+# --- working without the Last.fm similarity graph ---
+
+
+def _deezer_track(track_id, title, artist):
+    return {"id": track_id, "title": title, "artist": artist, "image_url": f"https://img/{track_id}"}
+
+
+@pytest.mark.asyncio
+async def test_deezer_fills_tracks_and_artists_when_lastfm_gives_nothing(engine, user, _no_network_deezer):
+    deezer = _no_network_deezer
+    deezer.search_artists.return_value = [{"id": "1", "name": "Artist"}]
+    deezer.get_artist_radio.return_value = [
+        _deezer_track("10", "Song", "Artist"),  # already in the listening history
+        _deezer_track("11", "New Song", "Other"),
+    ]
+    deezer.get_related_artists.return_value = [
+        {"id": "1", "name": "Artist", "image_url": None},  # a seed, not a discovery
+        {"id": "2", "name": "Other", "image_url": "https://img/a"},
+    ]
+
+    result = await engine.get_recommendations(user)
+
+    assert [(t.name, t.artist, t.url) for t in result.tracks] == [
+        ("New Song", "Other", "https://www.deezer.com/track/11")
+    ]
+    assert [a.name for a in result.artists] == ["Other"]
+    engine.cache.set.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_deezer_failure_degrades_to_empty(engine, user, _no_network_deezer):
+    _no_network_deezer.search_artists.side_effect = OSError("offline")
+
+    result = await engine.get_recommendations(user)
+
+    assert result.tracks == []
+    assert result.artists == []
+
+
+@pytest.mark.asyncio
+async def test_artist_seeds_come_from_tracks_and_joined_names_are_split(engine, user, provider, _no_network_deezer):
+    """ListenBrainz answers 204 for stats of new accounts, so only recent listens exist."""
+    provider.get_seeds.return_value = ([("JUNGS", "Sido, Gzuz")], [])
+    deezer = _no_network_deezer
+    deezer.search_artists.side_effect = lambda name, limit: [{"id": "7", "name": "Sido"}] if name == "Sido" else []
+    deezer.get_artist_radio.return_value = [_deezer_track("11", "New Song", "Other")]
+    deezer.get_related_artists.return_value = []
+
+    result = await engine.get_recommendations(user)
+
+    assert [t.name for t in result.tracks] == ["New Song"]
+    deezer.get_artist_radio.assert_awaited_once_with("7")
+    deezer.search_playlists.assert_awaited_once_with("Sido, Gzuz", limit=3)
+
+
+@pytest.mark.asyncio
+async def test_seeds_fall_back_to_the_other_connected_provider(mock_expansion, mock_cache_manager):
+    lfm, lbz = _fake_provider("lastfm"), _fake_provider("listenbrainz")
+    lfm.get_seeds.return_value = ([], [])
+    connected = [
+        (lfm, ProviderCredentials(provider="lastfm", username="lf", secret="s")),
+        (lbz, ProviderCredentials(provider="listenbrainz", username="lb", secret="t")),
+    ]
+    user = User(id=uuid4(), username="u")
+    user.preferences = {}
+    mock_expansion.recommend_from_seeds.return_value = [RecommendedTrack(name="T", artist="A", url="", match=1.0)]
+    with (
+        patch("app.services.recommendation_engine.cache_manager", mock_cache_manager),
+        patch(
+            "app.services.recommendation_engine.connected_providers",
+            new_callable=AsyncMock,
+            return_value=connected,
+        ),
+    ):
+        engine = await HybridRecommendationEngine.for_user(user, db=NO_DB)
+    engine.expansion = mock_expansion
+
+    result = await engine.get_recommendations(user)
+
+    assert result.provider == "listenbrainz"
+    assert result.source == "listenbrainz+deezer"
+    assert len(result.tracks) == 1

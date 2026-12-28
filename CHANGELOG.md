@@ -2,6 +2,12 @@
 
 All notable changes to Audiovault will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- **Empty recommendations**: since 2026-12-01 Last.fm answers only auth and scrobble calls for API keys of free accounts, which emptied every tab, also with ListenBrainz as the source. Similar tracks and artists now come from Deezer when Last.fm returns none, and the listening history comes from the other connected provider when the chosen one has none
+
 ## [0.6.5] - 2026-12-28
 
 ### Security

@@ -6,6 +6,13 @@ Audiovault integrates with Last.fm to provide personalized music recommendations
 > alternative (or additional) listening provider. You can connect either or both
 > and pick which one drives recommendations.
 
+> **Last.fm Pro is required for most of the API since 1 December 2026.** A key
+> owned by a free account can still connect and scrobble, but Last.fm refuses to
+> return listening history, profile data and similar tracks (error 33), and new
+> keys can only be created with Pro
+> ([announcement](https://support.last.fm/t/api-update-pro-will-not-be-required-to-use-scrobbling-methods/121188)).
+> For recommendations without Pro, also connect ListenBrainz.
+
 ## Features
 
 - **Personalized Recommendations**: Get track recommendations based on your listening history.

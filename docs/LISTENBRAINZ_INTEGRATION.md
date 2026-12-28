@@ -11,9 +11,9 @@ connected provider; recommendations are generated from the one you choose.
 
 - **Scrobbling** ("submitting listens") to your ListenBrainz profile.
 - **Recommendations** built from your ListenBrainz listening history
-  (top recordings, top artists, recent listens). The similarity expansion
-  still uses the public Last.fm graph, so `LASTFM_API_KEY` improves
-  ListenBrainz recommendation quality but is not required to connect.
+  (top recordings, top artists, recent listens). Similar
+  tracks and artists come from Last.fm when `LASTFM_API_KEY` belongs to a
+  Last.fm Pro account, otherwise from Deezer, which needs no key.
 - **Now Playing** updates while a track is playing.
 
 ## Setup
@@ -46,7 +46,8 @@ The default is `https://api.listenbrainz.org`.
 
 When both Last.fm and ListenBrainz are connected, a **Recommendation source**
 switch appears on the Recommendations page (Last.fm / ListenBrainz / Auto).
-"Auto" uses the first connected provider.
+"Auto" uses the first connected provider. If the chosen provider returns no
+listening history, the other connected one is used.
 
 ## Notes
 
@@ -55,11 +56,11 @@ switch appears on the Recommendations page (Last.fm / ListenBrainz / Auto).
   is Last.fm-only.
 - ListenBrainz `recommendation/tracks` (its own precomputed recommendations)
   is not consumed yet — seeds come from your listening stats and are expanded
-  via Last.fm. This may change in a future release.
+  via Last.fm or Deezer. This may change in a future release.
 
 ## Troubleshooting
 
 - **"ListenBrainz authentication failed"**: the token is wrong or expired —
   copy it again from the ListenBrainz settings page.
 - **Few or no recommendations**: you need some listening history on
-  ListenBrainz; also set `LASTFM_API_KEY` for a richer similarity graph.
+  ListenBrainz.

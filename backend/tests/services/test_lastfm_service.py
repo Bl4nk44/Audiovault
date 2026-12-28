@@ -152,3 +152,35 @@ async def test_get_recommendations_no_seeds_returns_empty(lastfm_service):
     recs = await lastfm_service.get_recommendations("testuser")
 
     assert recs == []
+
+
+@pytest.mark.asyncio
+async def test_pro_required_stops_further_reads_but_not_auth(lastfm_service, monkeypatch):
+    """Error 33: the key owner has no Last.fm Pro, so every read method is refused."""
+    monkeypatch.setattr(LastfmService, "_pro_required_until", 0.0)
+    refused = Mock(status_code=403)
+    refused.json.return_value = {"message": "Pro Required", "error": 33}
+    lastfm_service.client.get.return_value = refused
+
+    for _ in range(2):
+        with pytest.raises(LastfmAPIError, match="Pro"):
+            await lastfm_service.get_user_info("u")
+    assert lastfm_service.client.get.await_count == 1
+
+    allowed = Mock(status_code=200)
+    allowed.json.return_value = {"session": {"key": "sk", "name": "u"}}
+    lastfm_service.client.get.return_value = allowed
+    await lastfm_service.get_session("token")
+    assert lastfm_service.client.get.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_other_403_does_not_block_reads(lastfm_service, monkeypatch):
+    monkeypatch.setattr(LastfmService, "_pro_required_until", 0.0)
+    request = httpx.Request("GET", "https://ws.audioscrobbler.com/2.0/")
+    lastfm_service.client.get.return_value = httpx.Response(403, text="<html>", request=request)
+
+    for _ in range(2):
+        with pytest.raises(LastfmAPIError):
+            await lastfm_service.get_user_info("u")
+    assert lastfm_service.client.get.await_count == 2
