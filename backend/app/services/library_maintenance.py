@@ -18,7 +18,9 @@ class LibraryMaintenanceService:
         """Fix missing source/playlist info based on track metadata or heuristics."""
         # Fix Source
         result = await db.execute(
-            select(Download).where((Download.source.is_(None)) | (Download.source == "") | (Download.source == "other"))
+            select(Download)
+            .options(joinedload(Download.track))
+            .where((Download.source.is_(None)) | (Download.source == "") | (Download.source == "other"))
         )
         downloads = result.scalars().all()
         fixed_source_count = 0

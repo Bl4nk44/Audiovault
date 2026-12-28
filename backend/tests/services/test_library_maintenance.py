@@ -43,6 +43,25 @@ async def test_fix_legacy_data_heuristics(db_session: AsyncSession):
 
 
 @pytest.mark.asyncio
+async def test_fix_legacy_data_loads_tracks_from_db(db_session: AsyncSession):
+    track = Track(id=uuid.uuid4(), title="S", spotify_id="spot1")
+    db_session.add(track)
+    await db_session.flush()
+    download = Download(id=uuid.uuid4(), user_id=uuid.uuid4(), track_id=track.id, source="", status="completed")
+    db_session.add(download)
+    await db_session.commit()
+    download_id = download.id
+    # A real request starts with an empty session, so the track must be fetched
+    db_session.expunge_all()
+
+    assert await library_maintenance_service.fix_legacy_data(db_session) == 1
+
+    fixed = await db_session.get(Download, download_id)
+    assert fixed is not None
+    assert fixed.source == "spotify"
+
+
+@pytest.mark.asyncio
 async def test_rescan_library_integrity(db_session: AsyncSession):
     user_id = uuid.uuid4()
     dl = Download(user_id=user_id, track_id=uuid.uuid4(), status="completed", file_path="missing.mp3")

@@ -598,15 +598,17 @@ async def scan_library(
     db: Annotated[AsyncSession, Depends(get_db)] = ...,
 ):
     """
-    Scans the DOWNLOAD_DIR (or custom scan_path) for mp3 files.
+    Scans the DOWNLOAD_DIR (or custom scan_path) for mp3 files and adds them to the caller's library.
+    Only accessible by admin users: DOWNLOAD_DIR holds the files of all users.
     """
+    if not current_user.is_admin:
+        raise HTTPException(status_code=403, detail="Admin access required")
+
     from app.services.library_scanner import library_scanner_service
 
     result = await library_scanner_service.scan_directory(db, str(current_user.id), scan_path)
 
     if result.get("status") == "error" and "Access denied" in result.get("message", ""):
-        from fastapi import HTTPException
-
         raise HTTPException(status_code=403, detail=result["message"])
 
     return result
