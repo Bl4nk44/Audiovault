@@ -3,7 +3,7 @@
 # findings incl. unfixed: 215 vs 286 on bookworm (see AV-72).
 # Docker Hub (authenticated in CI) instead of ECR: anonymous public.ecr.aws pulls hit 429 on shared
 # runners; digests are identical on both registries. Refresh digest on bump.
-FROM docker.io/library/python@sha256:35caba83af2fe6da9a5d922f9b0156f21d1246a48278c58a08bd253303ba42e8
+FROM docker.io/library/python@sha256:df4a11766eb1fc814c2c6ee97f40f2b1344721187b8ba625cd4339577823c1c3
 
 WORKDIR /app
 
