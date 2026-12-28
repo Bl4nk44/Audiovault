@@ -237,6 +237,7 @@ class DownloadManager:
                     else None,
                 },
             },
+            user_id=download.user_id,
         )
 
     async def _update_track_from_file(self, db, download) -> None:
@@ -384,6 +385,7 @@ class DownloadManager:
                     else None,
                 },
             },
+            user_id=download.user_id,
         )
 
     async def _handle_error(self, db, download, e):
@@ -391,7 +393,7 @@ class DownloadManager:
             logger.info(f"Download {download.id} paused by user")
             download.status = "paused"
             await db.commit()
-            await socket_manager.emit("download:paused", {"download_id": str(download.id)})
+            await socket_manager.emit("download:paused", {"download_id": str(download.id)}, user_id=download.user_id)
             return
 
         logger.error(f"Download failed for {download.id}: {e}", exc_info=True)
@@ -401,7 +403,9 @@ class DownloadManager:
         download.retry_count = (download.retry_count or 0) + 1
         await db.commit()
 
-        await socket_manager.emit("download:error", {"download_id": str(download.id), "error": str(e)})
+        await socket_manager.emit(
+            "download:error", {"download_id": str(download.id), "error": str(e)}, user_id=download.user_id
+        )
 
     async def process_download(self, download_id: str):
         async with AsyncSessionLocal() as db:
@@ -443,7 +447,11 @@ class DownloadManager:
         await self._notify_start(download)
 
     async def _notify_processing(self, download):
-        await socket_manager.emit("download:processing", {"download_id": str(download.id), "status": "processing"})
+        await socket_manager.emit(
+            "download:processing",
+            {"download_id": str(download.id), "status": "processing"},
+            user_id=download.user_id,
+        )
 
     def _create_progress_hook(self, download_id, download, loop, final_filename_container):
         def progress_hook(d):
@@ -510,6 +518,7 @@ class DownloadManager:
                             else None,
                         },
                     },
+                    user_id=download.user_id,
                 ),
                 loop,
             )
@@ -614,7 +623,7 @@ class DownloadManager:
             await db.commit()
             logger.info("Cancelled and deleted download %s", sanitize_log(download_id))
 
-            await socket_manager.emit("download:cancelled", {"download_id": download_id})
+            await socket_manager.emit("download:cancelled", {"download_id": download_id}, user_id=download.user_id)
 
     async def retry_failed_downloads(self, db: AsyncSession):
         """Retry all failed downloads that haven't exceeded max retries."""

@@ -2,7 +2,10 @@
 import { renderHook } from "@testing-library/react";
 import { io } from "socket.io-client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import api from "../services/api";
 import { useSocketEvents } from "./useSocketEvents";
+
+vi.mock("../services/api", () => ({ default: { get: vi.fn() } }));
 
 vi.mock("socket.io-client", () => ({
   io: vi.fn().mockReturnValue({
@@ -22,6 +25,8 @@ describe("useSocketEvents", () => {
         handlers[event] = handler;
       }),
       disconnect: vi.fn(),
+      connect: vi.fn(),
+      active: false,
     };
     (io as any).mockReturnValue(mockSocket);
   });
@@ -60,6 +65,54 @@ describe("useSocketEvents", () => {
         detail: data,
       })
     );
+  });
+
+  it("sends the current access token on every handshake", () => {
+    renderHook(() => useSocketEvents());
+    const { auth } = (io as any).mock.calls[0][1];
+    const cb = vi.fn();
+
+    vi.mocked(localStorage.getItem).mockReturnValueOnce("old").mockReturnValueOnce("new");
+    auth(cb);
+    auth(cb);
+
+    expect(cb.mock.calls).toEqual([[{ token: "old" }], [{ token: "new" }]]);
+  });
+
+  it("refreshes the session and reconnects once when refused", async () => {
+    (api.get as any).mockResolvedValue({ data: {} });
+    renderHook(() => useSocketEvents());
+
+    await handlers["connect_error"](new Error("unauthorized"));
+    await handlers["connect_error"](new Error("unauthorized"));
+    expect(mockSocket.connect).toHaveBeenCalledTimes(1);
+
+    handlers["connect"]();
+    await handlers["connect_error"](new Error("unauthorized"));
+    expect(mockSocket.connect).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not reconnect when the session cannot be refreshed", async () => {
+    (api.get as any).mockRejectedValue(new Error("401"));
+    renderHook(() => useSocketEvents());
+    await handlers["connect_error"](new Error("unauthorized"));
+    expect(mockSocket.connect).not.toHaveBeenCalled();
+  });
+
+  it("does not reconnect after unmount", async () => {
+    (api.get as any).mockResolvedValue({ data: {} });
+    const { unmount } = renderHook(() => useSocketEvents());
+    const pending = handlers["connect_error"](new Error("unauthorized"));
+    unmount();
+    await pending;
+    expect(mockSocket.connect).not.toHaveBeenCalled();
+  });
+
+  it("leaves network errors to the built-in reconnection", async () => {
+    mockSocket.active = true;
+    renderHook(() => useSocketEvents());
+    await handlers["connect_error"](new Error("xhr poll error"));
+    expect(api.get).not.toHaveBeenCalled();
   });
 
   it("disconnects on unmount", () => {
