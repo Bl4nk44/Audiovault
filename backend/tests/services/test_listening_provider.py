@@ -102,30 +102,6 @@ async def test_service_error_is_wrapped_as_listening_error(provider, lastfm_serv
 
 
 @pytest.mark.asyncio
-async def test_get_profile_combines_info_and_friends(provider, lastfm_service):
-    lastfm_service.get_user_info.return_value = {"name": "lfm", "playcount": 10}
-    lastfm_service.get_user_friends.return_value = [{"name": "friendA"}]
-    creds = ProviderCredentials(provider="lastfm", username="lfm", secret="sk")
-
-    profile = await provider.get_profile(creds)
-
-    assert profile["user"]["name"] == "lfm"
-    assert profile["friends"] == [{"name": "friendA"}]
-
-
-@pytest.mark.asyncio
-async def test_get_profile_degrades_when_friends_fail(provider, lastfm_service):
-    lastfm_service.get_user_info.return_value = {"name": "lfm"}
-    lastfm_service.get_user_friends.side_effect = RuntimeError("friends down")
-    creds = ProviderCredentials(provider="lastfm", username="lfm", secret="sk")
-
-    profile = await provider.get_profile(creds)
-
-    assert profile["user"]["name"] == "lfm"
-    assert profile["friends"] == []
-
-
-@pytest.mark.asyncio
 async def test_validate_credentials_unsupported_for_lastfm(provider):
     with pytest.raises(ListeningError):
         await provider.validate_credentials("whatever")
@@ -222,39 +198,7 @@ async def test_lb_connected_providers_includes_lb_when_stored():
     assert "listenbrainz" in names
 
 
-# --- get_seeds / get_recommended_artists coverage ---
-
-
-@pytest.mark.asyncio
-async def test_lastfm_get_seeds_delegates_and_listifies(provider, lastfm_service):
-    lastfm_service._gather_seeds = AsyncMock(return_value=([("Song", "Artist")], {"Artist", "Other"}))
-    creds = ProviderCredentials(provider="lastfm", username="lfm", secret="sk")
-
-    seed_tracks, seed_artists = await provider.get_seeds(creds, variety=True)
-
-    lastfm_service._gather_seeds.assert_awaited_once_with("lfm", "sk", variety=True)
-    assert seed_tracks == [("Song", "Artist")]
-    assert sorted(seed_artists) == ["Artist", "Other"]
-
-
-@pytest.mark.asyncio
-async def test_lastfm_get_seeds_wraps_error(provider, lastfm_service):
-    from app.services.lastfm_service import LastfmError
-
-    lastfm_service._gather_seeds = AsyncMock(side_effect=LastfmError("down"))
-    with pytest.raises(ListeningError):
-        await provider.get_seeds(ProviderCredentials(provider="lastfm", username="l", secret="s"))
-
-
-@pytest.mark.asyncio
-async def test_lastfm_get_recommended_artists_delegates(provider, lastfm_service):
-    lastfm_service.get_recommended_artists = AsyncMock(return_value=["x"])
-    creds = ProviderCredentials(provider="lastfm", username="lfm", secret="sk")
-
-    out = await provider.get_recommended_artists(creds, limit=7)
-
-    lastfm_service.get_recommended_artists.assert_awaited_once_with("sk", limit=7, user_name="lfm")
-    assert out == ["x"]
+# --- get_seeds / get_profile ---
 
 
 @pytest.mark.asyncio

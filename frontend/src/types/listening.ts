@@ -8,6 +8,5 @@ export interface ProviderInfo {
 }
 
 export interface ProvidersResponse {
-  preference: string;
   providers: ProviderInfo[];
 }

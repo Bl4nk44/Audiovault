@@ -129,7 +129,8 @@ Everything yt-dlp does — the actual audio downloads **and** the URL/metadata r
 ### What stays direct
 
 - The web UI, REST API, and Subsonic streaming to your clients
-- Metadata lookups against provider APIs (Spotify, Deezer, MusicBrainz, Last.fm, Genius)
+- Metadata lookups against provider APIs (Spotify, Deezer, MusicBrainz, Genius)
+- Scrobbling and listening history, when connected (Last.fm, ListenBrainz)
 - Database, Redis, and everything else inside the stack
 
 ### Setup

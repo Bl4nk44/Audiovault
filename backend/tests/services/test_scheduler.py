@@ -133,6 +133,21 @@ async def test_scheduled_watchlist_sync_user_error_continues(scheduler_svc):
 
 
 @pytest.mark.asyncio
+async def test_scheduled_recommendation_refresh_selects_only_listenbrainz_users(scheduler_svc):
+    with patch("app.services.scheduler.AsyncSessionLocal") as mock_session_cls:
+        mock_db = AsyncMock()
+        mock_db.execute.return_value = MagicMock()
+        mock_session_cls.return_value.__aenter__ = AsyncMock(return_value=mock_db)
+        mock_session_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+
+        await scheduler_svc.scheduled_recommendation_refresh()
+
+    where = str(mock_db.execute.await_args.args[0].whereclause)
+    assert "service_credentials" in where
+    assert "lastfm" not in where
+
+
+@pytest.mark.asyncio
 async def test_scheduled_recommendation_refresh_success(scheduler_svc):
     mock_user = MagicMock()
     mock_user.username = "user1"
@@ -141,7 +156,6 @@ async def test_scheduled_recommendation_refresh_success(scheduler_svc):
         patch("app.services.scheduler.AsyncSessionLocal") as mock_session_cls,
         patch("app.services.scheduler.HybridRecommendationEngine") as mock_engine_cls,
         patch("app.services.scheduler.select"),
-        patch("app.services.scheduler.or_"),
     ):
         mock_db = AsyncMock()
         mock_result = MagicMock()
@@ -167,7 +181,6 @@ async def test_scheduled_recommendation_refresh_user_error_continues(scheduler_s
         patch("app.services.scheduler.AsyncSessionLocal") as mock_session_cls,
         patch("app.services.scheduler.HybridRecommendationEngine") as mock_engine_cls,
         patch("app.services.scheduler.select"),
-        patch("app.services.scheduler.or_"),
     ):
         mock_db = AsyncMock()
         mock_result = MagicMock()

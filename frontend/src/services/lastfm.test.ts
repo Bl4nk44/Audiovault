@@ -68,11 +68,4 @@ describe("lastfmService", () => {
       album: "Album",
     });
   });
-
-  it("getLastfmProfile should return profile data", async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: { user: { name: "User" }, friends: [] } });
-    const result = await lastfmService.getLastfmProfile();
-    expect(api.get).toHaveBeenCalledWith("/lastfm/profile");
-    expect(result.user.name).toBe("User");
-  });
 });
