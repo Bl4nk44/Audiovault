@@ -202,10 +202,9 @@ export const fr = {
     connectedAs: "Connecté en tant que {name}",
     tokenPlaceholder: "Collez votre jeton",
     tokenError: "Jeton invalide",
-    recommendationSource: "Source des recommandations",
-    auto: "Auto",
-    connectPrompt: "Connectez un service d'écoute pour commencer",
-    connectHint: "Connectez Last.fm ou ListenBrainz pour analyser votre historique d'écoute.",
+    scrobbleOnly: "scrobbling uniquement",
+    connectPrompt: "Connectez ListenBrainz pour commencer",
+    connectHint: "Les recommandations se basent sur votre historique d'écoute ListenBrainz.",
     getToken: "Où puis-je obtenir un jeton ListenBrainz ?",
   },
   lastfm: {
@@ -213,13 +212,6 @@ export const fr = {
     connected: "Connexion réussie à Last.fm !",
     error: "Échec de la connexion à Last.fm",
     scrobbling: "Scrobbling activé",
-    profile: {
-      error: "Impossible de charger le profil",
-      artists: "Artistes",
-      tracks: "Titres",
-      albums: "Albums",
-      friends: "Amis",
-    },
   },
   artist: {
     not_found: "Artiste introuvable dans la bibliothèque",

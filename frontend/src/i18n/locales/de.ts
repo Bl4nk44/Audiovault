@@ -201,10 +201,9 @@ export const de = {
     connectedAs: "Verbunden als {name}",
     tokenPlaceholder: "Token einfügen",
     tokenError: "Ungültiger Token",
-    recommendationSource: "Empfehlungsquelle",
-    auto: "Automatisch",
-    connectPrompt: "Verbinde einen Hördienst, um zu starten",
-    connectHint: "Verbinde Last.fm oder ListenBrainz, damit wir deinen Hörverlauf analysieren können.",
+    scrobbleOnly: "nur Scrobbling",
+    connectPrompt: "Verbinde ListenBrainz, um zu starten",
+    connectHint: "Empfehlungen basieren auf deinem Hörverlauf bei ListenBrainz.",
     getToken: "Wo bekomme ich einen ListenBrainz-Token?",
   },
   lastfm: {
@@ -212,13 +211,6 @@ export const de = {
     connected: "Erfolgreich mit Last.fm verbunden!",
     error: "Verbindung zu Last.fm fehlgeschlagen",
     scrobbling: "Scrobbling aktiviert",
-    profile: {
-      error: "Profil konnte nicht geladen werden",
-      artists: "Künstler",
-      tracks: "Titel",
-      albums: "Alben",
-      friends: "Freunde",
-    },
   },
   artist: {
     not_found: "Künstler nicht in der Bibliothek gefunden",

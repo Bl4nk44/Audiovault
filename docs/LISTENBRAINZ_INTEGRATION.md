@@ -1,19 +1,18 @@
 # ListenBrainz Integration Guide
 
-Audiovault supports [ListenBrainz](https://listenbrainz.org) as a second,
-selectable listening provider alongside [Last.fm](./LASTFM_INTEGRATION.md).
-ListenBrainz is MetaBrainz's open-source scrobbling service.
+Audiovault uses [ListenBrainz](https://listenbrainz.org), MetaBrainz's
+open-source scrobbling service, for recommendations and scrobbling. It is free
+and is the only source of recommendations.
 
-You can connect **either or both** providers. Scrobbles are sent to every
-connected provider; recommendations are generated from the one you choose.
+You can also connect [Last.fm](./LASTFM_INTEGRATION.md) as a second scrobbling
+target. Scrobbles are sent to every connected provider.
 
 ## Features
 
 - **Scrobbling** ("submitting listens") to your ListenBrainz profile.
 - **Recommendations** built from your ListenBrainz listening history
-  (top recordings, top artists, recent listens). Similar
-  tracks and artists come from Last.fm when `LASTFM_API_KEY` belongs to a
-  Last.fm Pro account, otherwise from Deezer, which needs no key.
+  (top recordings, top artists, recent listens). Similar tracks and artists
+  come from Deezer, which needs no key.
 - **Now Playing** updates while a track is playing.
 
 ## Setup
@@ -42,21 +41,12 @@ The default is `https://api.listenbrainz.org`.
 2. In the **ListenBrainz** row, paste your token and click **Connect ListenBrainz**.
 3. The token is validated against ListenBrainz and stored encrypted.
 
-### Step 4 — choose your recommendation source
-
-When both Last.fm and ListenBrainz are connected, a **Recommendation source**
-switch appears on the Recommendations page (Last.fm / ListenBrainz / Auto).
-"Auto" uses the first connected provider. If the chosen provider returns no
-listening history, the other connected one is used.
-
 ## Notes
 
 - The stored token is encrypted at rest (`service_credentials` table).
-- ListenBrainz has no "friends" concept, so that section of the profile card
-  is Last.fm-only.
 - ListenBrainz `recommendation/tracks` (its own precomputed recommendations)
   is not consumed yet — seeds come from your listening stats and are expanded
-  via Last.fm or Deezer. This may change in a future release.
+  via Deezer. This may change in a future release.
 
 ## Troubleshooting
 

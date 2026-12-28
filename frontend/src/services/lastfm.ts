@@ -1,4 +1,4 @@
-import type { LastfmProfile, LastfmStatus, RecommendationResponse } from "../types/lastfm";
+import type { LastfmStatus, RecommendationResponse } from "../types/lastfm";
 import api from "./api";
 
 export const connectLastfm = async (): Promise<{ auth_url: string }> => {
@@ -46,9 +46,4 @@ export const scrobbleTrack = async (
   } catch (e) {
     console.warn("Failed to scrobble", e);
   }
-};
-
-export const getLastfmProfile = async (): Promise<LastfmProfile> => {
-  const { data } = await api.get<LastfmProfile>("/lastfm/profile");
-  return data;
 };

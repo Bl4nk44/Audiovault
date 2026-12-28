@@ -27,15 +27,9 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
-VALID_PREFERENCES = {"auto", *PROVIDERS.keys()}
-
 
 class ConnectTokenRequest(BaseModel):
     token: str
-
-
-class PreferenceRequest(BaseModel):
-    listening_provider: str
 
 
 async def _connected_map(user: User, db: AsyncSession) -> dict[str, str]:
@@ -49,9 +43,7 @@ async def list_providers(
     current_user: Annotated[User, Depends(get_current_user)],
 ):
     connected = await _connected_map(current_user, db)
-    preference = (current_user.preferences or {}).get("listening_provider", "auto")
     return {
-        "preference": preference,
         "providers": [
             {
                 "name": p.name,
@@ -131,22 +123,6 @@ async def disconnect_provider(
     else:
         await credentials_service.delete_credentials(db, current_user.id, prov.name)
     return {"status": "disconnected", "provider": prov.name}
-
-
-@router.put("/preference")
-async def set_preference(
-    body: PreferenceRequest,
-    db: Annotated[AsyncSession, Depends(get_db)],
-    current_user: Annotated[User, Depends(get_current_user)],
-):
-    if body.listening_provider not in VALID_PREFERENCES:
-        raise HTTPException(status_code=400, detail=f"Unknown provider '{body.listening_provider}'")
-    prefs = dict(current_user.preferences or {})
-    prefs["listening_provider"] = body.listening_provider
-    current_user.preferences = prefs
-    db.add(current_user)
-    await db.commit()
-    return {"status": "ok", "listening_provider": body.listening_provider}
 
 
 @router.get("/profile/{provider}", responses={400: {"description": "Bad request"}})

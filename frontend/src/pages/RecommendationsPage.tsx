@@ -5,7 +5,6 @@ import { IoMusicalNote, IoRefresh } from "react-icons/io5";
 import { SiLastdotfm, SiMusicbrainz } from "react-icons/si";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import ArtistRecommendationCard from "../components/dashboard/ArtistRecommendationCard";
-import LastfmProfileCard from "../components/dashboard/LastfmProfileCard";
 import PlaylistRecommendationCard from "../components/dashboard/PlaylistRecommendationCard";
 import RecommendationCard from "../components/dashboard/RecommendationCard";
 import api from "../services/api";
@@ -15,7 +14,6 @@ import {
   connectTokenProvider,
   disconnectProvider,
   getProviders,
-  setListeningPreference,
 } from "../services/listening";
 import { useStore } from "../store/useStore";
 import type { RecommendationResponse, RecommendedTrack } from "../types/lastfm";
@@ -39,7 +37,6 @@ const RecommendationsPage: React.FC = () => {
   const { t } = useTranslation();
   const [recommendations, setRecommendations] = useState<RecommendationResponse | null>(null);
   const [providers, setProviders] = useState<ProviderInfo[]>([]);
-  const [preference, setPreference] = useState<string>("auto");
   const [lbToken, setLbToken] = useState("");
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -49,9 +46,7 @@ const RecommendationsPage: React.FC = () => {
 
   const { playTrack } = useStore();
 
-  const connected = providers.filter((p) => p.connected);
-  const anyConnected = connected.length > 0;
-  const lastfm = providers.find((p) => p.name === "lastfm");
+  const hasSource = providers.some((p) => p.connected && p.supports_recommendations);
 
   useEffect(() => {
     const token = searchParams.get("token");
@@ -65,17 +60,16 @@ const RecommendationsPage: React.FC = () => {
   }, [searchParams]);
 
   useEffect(() => {
-    if (anyConnected) {
+    if (hasSource) {
       // eslint-disable-next-line react-hooks/immutability
       fetchRecommendations();
     }
-  }, [anyConnected]);
+  }, [hasSource]);
 
   const loadProviders = async () => {
     try {
       const data = await getProviders();
       setProviders(data.providers);
-      setPreference(data.preference);
     } catch (e) {
       console.error("Failed to load listening providers", e);
     }
@@ -141,19 +135,8 @@ const RecommendationsPage: React.FC = () => {
     try {
       await disconnectProvider(provider);
       await loadProviders();
-      setRecommendations(null);
     } catch (e) {
       console.error("Disconnect failed", e);
-    }
-  };
-
-  const handlePickSource = async (provider: string) => {
-    setPreference(provider);
-    try {
-      await setListeningPreference(provider);
-      await fetchRecommendations(true);
-    } catch (e) {
-      console.error("Failed to set recommendation source", e);
     }
   };
 
@@ -274,6 +257,11 @@ const RecommendationsPage: React.FC = () => {
     >
       <span className="text-primary">{PROVIDER_ICON[p.name]}</span>
       {renderConnectAction(p)}
+      {!p.supports_recommendations && (
+        <span className="text-xs text-zinc-400">
+          {t("listening.scrobbleOnly", "scrobbling only")}
+        </span>
+      )}
     </div>
   );
 
@@ -292,58 +280,20 @@ const RecommendationsPage: React.FC = () => {
 
         <div className="flex flex-wrap items-center gap-3">{providers.map(renderConnectRow)}</div>
 
-        {connected.length > 1 && (
-          <div className="flex items-center gap-2 text-sm">
-            <span className="text-zinc-400">
-              {t("listening.recommendationSource", "Recommendation source")}:
-            </span>
-            {connected
-              .filter((p) => p.supports_recommendations)
-              .map((p) => (
-                <button
-                  key={p.name}
-                  onClick={() => handlePickSource(p.name)}
-                  className={`px-3 py-1 rounded-full text-xs font-bold transition-colors ${
-                    preference === p.name
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-card/60 text-zinc-400 hover:text-white"
-                  }`}
-                >
-                  {p.display_name}
-                </button>
-              ))}
-            <button
-              onClick={() => handlePickSource("auto")}
-              className={`px-3 py-1 rounded-full text-xs font-bold transition-colors ${
-                preference === "auto"
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-card/60 text-zinc-400 hover:text-white"
-              }`}
-            >
-              {t("listening.auto", "Auto")}
-            </button>
-          </div>
-        )}
       </div>
 
-      {lastfm?.connected && lastfm.username && (
-        <div className="mb-8">
-          <LastfmProfileCard username={lastfm.username} />
-        </div>
-      )}
-
-      {!anyConnected ? (
+      {!hasSource ? (
         <div className="flex flex-col items-center justify-center py-20 text-center bg-card/30 border border-white/5 rounded-2xl border-dashed">
           <div className="w-16 h-16 bg-primary/10 text-primary rounded-full flex items-center justify-center mb-4">
             <IoMusicalNote size={32} />
           </div>
           <h2 className="text-xl font-bold text-white mb-2">
-            {t("listening.connectPrompt", "Connect a listening service to get started")}
+            {t("listening.connectPrompt", "Connect ListenBrainz to get started")}
           </h2>
           <p className="text-zinc-400 max-w-md mb-2">
             {t(
               "listening.connectHint",
-              "Connect Last.fm or ListenBrainz so we can analyze your listening history."
+              "Recommendations are based on your ListenBrainz listening history."
             )}
           </p>
           <a

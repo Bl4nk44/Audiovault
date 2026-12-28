@@ -17,7 +17,6 @@ vi.mock("../services/listening", () => ({
   connectRedirectProvider: vi.fn(),
   connectTokenProvider: vi.fn(),
   disconnectProvider: vi.fn(),
-  setListeningPreference: vi.fn(),
 }));
 
 vi.mock("../services/api", () => ({ default: { get: vi.fn() } }));
@@ -33,9 +32,6 @@ vi.mock("react-hot-toast", () => ({
 
 vi.mock("../components/dashboard/ArtistRecommendationCard", () => ({
   default: () => <div data-testid="artist-card" />,
-}));
-vi.mock("../components/dashboard/LastfmProfileCard", () => ({
-  default: ({ username }: { username: string }) => <div data-testid="profile-card">{username}</div>,
 }));
 vi.mock("../components/dashboard/PlaylistRecommendationCard", () => ({
   default: () => <div data-testid="playlist-card" />,
@@ -71,16 +67,14 @@ vi.mock("../hooks/useTranslation", () => ({
 const providersResponse = (over: {
   lastfmConnected?: boolean;
   lbConnected?: boolean;
-  preference?: string;
 } = {}) => ({
-  preference: over.preference ?? "auto",
   providers: [
     {
       name: "lastfm",
       display_name: "Last.fm",
       connected: over.lastfmConnected ?? false,
       username: over.lastfmConnected ? "lfuser" : null,
-      supports_recommendations: true,
+      supports_recommendations: false,
       connects_with_token: false,
     },
     {
@@ -95,10 +89,9 @@ const providersResponse = (over: {
 });
 
 const emptyRecs = {
-  source: "lastfm+deezer",
+  source: "listenbrainz+deezer",
   cache_status: "hit",
-  provider: "lastfm",
-  lastfm_connected: true,
+  provider: "listenbrainz",
   generated_at: new Date().toISOString(),
   tracks: [],
   artists: [],
@@ -125,7 +118,7 @@ describe("RecommendationsPage", () => {
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /Connect Last\.fm/i })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: /Connect ListenBrainz/i })).toBeInTheDocument();
-      expect(screen.getByText(/Connect a listening service to get started/i)).toBeInTheDocument();
+      expect(screen.getByText(/Connect ListenBrainz to get started/i)).toBeInTheDocument();
     });
   });
 
@@ -158,9 +151,9 @@ describe("RecommendationsPage", () => {
     });
   });
 
-  it("renders recommendations and the Last.fm profile card when connected", async () => {
+  it("renders recommendations when ListenBrainz is connected", async () => {
     vi.mocked(listeningService.getProviders).mockResolvedValue(
-      providersResponse({ lastfmConnected: true })
+      providersResponse({ lbConnected: true })
     );
     vi.mocked(lastfmService.getRecommendations).mockResolvedValue({
       ...emptyRecs,
@@ -171,34 +164,29 @@ describe("RecommendationsPage", () => {
     renderPage();
 
     await waitFor(() => {
-      expect(screen.getByTestId("profile-card")).toHaveTextContent("lfuser");
+      expect(screen.getByText("lbuser")).toBeInTheDocument();
       expect(screen.getByText("Song 1")).toBeInTheDocument();
     });
   });
 
-  it("shows a recommendation-source switch when both providers are connected", async () => {
+  it("treats Last.fm as a scrobble target, not a recommendation source", async () => {
     vi.mocked(listeningService.getProviders).mockResolvedValue(
-      providersResponse({ lastfmConnected: true, lbConnected: true })
+      providersResponse({ lastfmConnected: true })
     );
-
-    vi.mocked(lastfmService.getRecommendations).mockResolvedValue(emptyRecs as any);
-    vi.mocked(listeningService.setListeningPreference).mockResolvedValue(undefined);
 
     renderPage();
 
     await waitFor(() => {
-      expect(screen.getByText(/Recommendation source/i)).toBeInTheDocument();
+      expect(screen.getByText("lfuser")).toBeInTheDocument();
+      expect(screen.getByText("scrobbling only")).toBeInTheDocument();
+      expect(screen.getByText(/Connect ListenBrainz to get started/i)).toBeInTheDocument();
     });
-
-    fireEvent.click(screen.getByRole("button", { name: /^ListenBrainz$/i }));
-    await waitFor(() => {
-      expect(listeningService.setListeningPreference).toHaveBeenCalledWith("listenbrainz");
-    });
+    expect(lastfmService.getRecommendations).not.toHaveBeenCalled();
   });
 
   it("switches tabs", async () => {
     vi.mocked(listeningService.getProviders).mockResolvedValue(
-      providersResponse({ lastfmConnected: true })
+      providersResponse({ lbConnected: true })
     );
     vi.mocked(lastfmService.getRecommendations).mockResolvedValue({
       ...emptyRecs,
@@ -222,7 +210,7 @@ describe("RecommendationsPage", () => {
 
   it("plays a recommended track via browse search", async () => {
     vi.mocked(listeningService.getProviders).mockResolvedValue(
-      providersResponse({ lastfmConnected: true })
+      providersResponse({ lbConnected: true })
     );
     vi.mocked(lastfmService.getRecommendations).mockResolvedValue({
       ...emptyRecs,
@@ -246,7 +234,7 @@ describe("RecommendationsPage", () => {
 
   it("disconnects a provider and reloads", async () => {
     vi.mocked(listeningService.getProviders).mockResolvedValue(
-      providersResponse({ lastfmConnected: true })
+      providersResponse({ lbConnected: true })
     );
 
     vi.mocked(lastfmService.getRecommendations).mockResolvedValue(emptyRecs as any);
@@ -258,7 +246,7 @@ describe("RecommendationsPage", () => {
     fireEvent.click(screen.getByText(/Disconnect/i));
 
     await waitFor(() => {
-      expect(listeningService.disconnectProvider).toHaveBeenCalledWith("lastfm");
+      expect(listeningService.disconnectProvider).toHaveBeenCalledWith("listenbrainz");
       expect(listeningService.getProviders).toHaveBeenCalledTimes(2);
     });
   });

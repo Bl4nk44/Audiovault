@@ -8,10 +8,10 @@ vi.mock("./api", () => ({
 
 describe("listening service", () => {
   it("getProviders hits /listening/providers", async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: { preference: "auto", providers: [] } });
+    vi.mocked(api.get).mockResolvedValue({ data: { providers: [] } });
     const r = await listening.getProviders();
     expect(api.get).toHaveBeenCalledWith("/listening/providers");
-    expect(r.preference).toBe("auto");
+    expect(r.providers).toEqual([]);
   });
 
   it("connectRedirectProvider posts to /listening/connect/{provider}", async () => {
@@ -32,14 +32,6 @@ describe("listening service", () => {
     vi.mocked(api.post).mockResolvedValue({ data: {} });
     await listening.disconnectProvider("listenbrainz");
     expect(api.post).toHaveBeenCalledWith("/listening/disconnect/listenbrainz");
-  });
-
-  it("setListeningPreference PUTs the preference", async () => {
-    vi.mocked(api.put).mockResolvedValue({ data: {} });
-    await listening.setListeningPreference("listenbrainz");
-    expect(api.put).toHaveBeenCalledWith("/listening/preference", {
-      listening_provider: "listenbrainz",
-    });
   });
 
   it("scrobbleNowPlaying swallows errors", async () => {

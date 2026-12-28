@@ -1,27 +1,23 @@
 # Last.fm Integration Guide
 
-Audiovault integrates with Last.fm to provide personalized music recommendations and scrobbling capabilities. This guide explains how to set up the integration.
+Audiovault can scrobble what you play to your Last.fm profile. This guide explains how to set it up.
 
-> Audiovault also supports **[ListenBrainz](./LISTENBRAINZ_INTEGRATION.md)** as an
-> alternative (or additional) listening provider. You can connect either or both
-> and pick which one drives recommendations.
-
-> **Last.fm Pro is required for most of the API since 1 December 2026.** A key
-> owned by a free account can still connect and scrobble, but Last.fm refuses to
-> return listening history, profile data and similar tracks (error 33), and new
-> keys can only be created with Pro
+> **Last.fm is scrobble-only.** Since 1 December 2026 Last.fm returns listening
+> history, profile data and similar tracks only to API keys owned by a Pro
+> account. Free accounts can still connect and scrobble with an existing key, but
+> new keys can only be created with Pro
 > ([announcement](https://support.last.fm/t/api-update-pro-will-not-be-required-to-use-scrobbling-methods/121188)).
-> For recommendations without Pro, also connect ListenBrainz.
+> Recommendations come from **[ListenBrainz](./LISTENBRAINZ_INTEGRATION.md)**,
+> which is free. You can connect both.
 
 ## Features
 
-- **Personalized Recommendations**: Get track recommendations based on your listening history.
 - **Scrobbling**: Automatically record your listening history to your Last.fm profile.
-- **Top Charts**: View your top artists and tracks directly in Audiovault.
+- **Now Playing** updates while a track is playing.
 
 ## Setup Instructions
 
-To use Last.fm features, you need to obtain an API Key and Shared Secret from Last.fm and configure them in your Audiovault instance.
+To scrobble to Last.fm, you need to obtain an API Key and Shared Secret from Last.fm and configure them in your Audiovault instance.
 
 ### Step 1: Get Last.fm API Credentials
 
@@ -63,4 +59,4 @@ docker compose restart backend
 ## Troubleshooting
 
 - **"Last.fm authentication failed"**: Check if your `LASTFM_API_KEY` and `LASTFM_API_SECRET` are correct in the `.env` file and that you have restarted the backend.
-- **Recommendations not showing**: Ensure you have a listening history on Last.fm. Recommendations are based on your existing data.
+- **Recommendations not showing**: Last.fm does not provide them. Connect [ListenBrainz](./LISTENBRAINZ_INTEGRATION.md).

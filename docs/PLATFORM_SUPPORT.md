@@ -19,7 +19,8 @@ Audiovault pulls metadata and audio from multiple streaming services via dedicat
 ## Metadata Enrichment
 
 - **MusicBrainz** — used for MBID lookups, canonical artist/release data, and track deduplication
-- **Last.fm** — recommendations and scrobbling (requires API key, see [LASTFM_INTEGRATION.md](LASTFM_INTEGRATION.md))
+- **ListenBrainz** — recommendations and scrobbling (per-user token, see [LISTENBRAINZ_INTEGRATION.md](LISTENBRAINZ_INTEGRATION.md))
+- **Last.fm** — scrobbling only (requires API key, see [LASTFM_INTEGRATION.md](LASTFM_INTEGRATION.md))
 - **Genius** — lyrics (requires `GENIUS_API_TOKEN`)
 
 ## Fallback System

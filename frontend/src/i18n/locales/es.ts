@@ -201,10 +201,9 @@ export const es = {
     connectedAs: "Conectado como {name}",
     tokenPlaceholder: "Pega tu token",
     tokenError: "Token no válido",
-    recommendationSource: "Fuente de recomendaciones",
-    auto: "Automático",
-    connectPrompt: "Conecta un servicio de escucha para empezar",
-    connectHint: "Conecta Last.fm o ListenBrainz para analizar tu historial de reproducción.",
+    scrobbleOnly: "solo scrobbling",
+    connectPrompt: "Conecta ListenBrainz para empezar",
+    connectHint: "Las recomendaciones se basan en tu historial de reproducción de ListenBrainz.",
     getToken: "¿Dónde consigo un token de ListenBrainz?",
   },
   lastfm: {
@@ -212,13 +211,6 @@ export const es = {
     connected: "¡Conectado exitosamente con Last.fm!",
     error: "Error al conectar con Last.fm",
     scrobbling: "Scrobbling activado",
-    profile: {
-      error: "Error al cargar el perfil",
-      artists: "Artistas",
-      tracks: "Pistas",
-      albums: "Álbumes",
-      friends: "Amigos",
-    },
   },
   artist: {
     not_found: "Artista no encontrado en la biblioteca",

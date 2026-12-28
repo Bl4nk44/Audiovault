@@ -25,10 +25,6 @@ export const disconnectProvider = async (provider: string): Promise<void> => {
   await api.post(`/listening/disconnect/${provider}`);
 };
 
-export const setListeningPreference = async (listeningProvider: string): Promise<void> => {
-  await api.put("/listening/preference", { listening_provider: listeningProvider });
-};
-
 /** Fire-and-forget: fans out to every connected provider server-side. */
 export const scrobbleNowPlaying = async (track: string, artist: string, album?: string) => {
   try {
