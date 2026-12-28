@@ -41,7 +41,7 @@
     "brace-expansion": ">=5.0.5",
     "ws": ">=8.23.0",
     "form-data": ">=4.0.6",
-    "react-router": "^7.18.5",
+    "react-router": "^7.18.8",
     "socket.io-parser": ">=4.2.7"
   },
   "devDependencies": {

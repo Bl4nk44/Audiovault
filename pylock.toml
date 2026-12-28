@@ -443,14 +443,14 @@ sha256 = "a591b9947ca347b41a63370e121d6e2b1458fe6dde9ae065029ec10a37f25ff4"
 
 [[packages]]
 name = "lyricsgenius"
-version = "3.18.1"
+version = "3.19.0"
 
 [[packages.wheels]]
-name = "lyricsgenius-3.18.1-py3-none-any.whl"
-url = "https://files.pythonhosted.org/packages/ad/7d/412d5e475b4ae11f31f951a53e81280852251dd46c7d9e6065e044cd4551/lyricsgenius-3.18.1-py3-none-any.whl"
+name = "lyricsgenius-3.19.0-py3-none-any.whl"
+url = "https://files.pythonhosted.org/packages/82/58/205a294d3affc88e09a79744e01eecafefdffc6f5ff99984087edd5278ea/lyricsgenius-3.19.0-py3-none-any.whl"
 
 [packages.wheels.hashes]
-sha256 = "ec8a79e178da29e1355369bfdb26aef76e6cffcdbd8d90b2a890a7eaf8ad800e"
+sha256 = "308edb9d65837b20a38ef6c0d344ad08a00c9ef10d99d2c435500c4b17f6ad54"
 
 [[packages]]
 name = "mako"
@@ -630,14 +630,14 @@ sha256 = "88b543705849d0c59343f97c38296dbf59eb7b3c9565bd4fe1ed638ba38da5ed"
 
 [[packages]]
 name = "pydantic-settings"
-version = "2.16.3"
+version = "2.16.4"
 
 [[packages.wheels]]
-name = "pydantic_settings-2.16.3-py3-none-any.whl"
-url = "https://files.pythonhosted.org/packages/4c/26/3e68379ca313b6aa58e11fbd8b28d5c6f1b9f4428d70222ba021a76797ec/pydantic_settings-2.16.3-py3-none-any.whl"
+name = "pydantic_settings-2.16.4-py3-none-any.whl"
+url = "https://files.pythonhosted.org/packages/d3/35/b4540541f66c9bd9508e44e1147af2032a43bed1f279a696c22dfa4e0e4e/pydantic_settings-2.16.4-py3-none-any.whl"
 
 [packages.wheels.hashes]
-sha256 = "d1db16a2d34006323a1b42c0640898da58adfbad7ec30baaa9e2b18aafc08999"
+sha256 = "4847e7bee4579e8cc3c74beb22e462807270811e6aaadb4d07271a481e9daa75"
 
 [[packages]]
 name = "pygments"
@@ -960,14 +960,14 @@ sha256 = "0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3"
 
 [[packages]]
 name = "uvicorn"
-version = "0.54.0"
+version = "0.58.0"
 
 [[packages.wheels]]
-name = "uvicorn-0.54.0-py3-none-any.whl"
-url = "https://files.pythonhosted.org/packages/38/0c/b54a4fdd7f90a3af8b02ebc9ce6712c2c208b7926a2f7bad95c33ebbe943/uvicorn-0.54.0-py3-none-any.whl"
+name = "uvicorn-0.58.0-py3-none-any.whl"
+url = "https://files.pythonhosted.org/packages/0c/91/6f86d2781c752382f77f9b7f1dbbbaafd5172e9cc7b36a9804f99a0d9007/uvicorn-0.58.0-py3-none-any.whl"
 
 [packages.wheels.hashes]
-sha256 = "505bdb0f318731d45f1f712071fc781a8981f6847a31c902c9f5e652d4f67faf"
+sha256 = "438461e63406d4d7688c70cfe5b83ac9bbb3dae0554e653fe4d154c64665603e"
 
 [[packages]]
 name = "uvloop"
