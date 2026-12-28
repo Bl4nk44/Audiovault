@@ -574,14 +574,17 @@ async def get_queue(
     return await library_data_service.get_queue_items(db, str(current_user.id))
 
 
-@router.post("/maintenance/fix-legacy-data")
+@router.post("/maintenance/fix-legacy-data", responses={403: {"description": "Forbidden"}})
 async def fix_legacy_data(
     current_user: Annotated[User, Depends(get_current_active_user)] = ...,
     db: Annotated[AsyncSession, Depends(get_db)] = ...,
 ):
     """
-    Diagnose and fix legacy data.
+    Diagnose and fix legacy data of all users. Only accessible by admin users.
     """
+    if not current_user.is_admin:
+        raise HTTPException(status_code=403, detail="Admin access required")
+
     from app.services.library_maintenance import library_maintenance_service
 
     fixed_count = await library_maintenance_service.fix_legacy_data(db)
