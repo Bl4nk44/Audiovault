@@ -190,3 +190,33 @@ async def test_admin_can_fix_legacy_data(client, admin_token_headers):
 
     assert response.status_code == 200
     assert response.json()["fixed_count"] == 3
+
+
+SCAN_DIRECTORY = "app.services.library_scanner.library_scanner_service.scan_directory"
+
+
+@pytest.mark.asyncio
+async def test_scan_library_requires_admin(client, normal_user_token_headers):
+    with patch(SCAN_DIRECTORY, new_callable=AsyncMock, return_value={"status": "success"}) as mock_scan:
+        response = await client.post("/api/v1/downloads/maintenance/scan-library", headers=normal_user_token_headers)
+
+    assert response.status_code == 403
+    mock_scan.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_admin_can_scan_library(client, admin_token_headers):
+    with patch(SCAN_DIRECTORY, new_callable=AsyncMock, return_value={"status": "success"}) as mock_scan:
+        response = await client.post("/api/v1/downloads/maintenance/scan-library", headers=admin_token_headers)
+
+    assert response.status_code == 200
+    mock_scan.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_scan_library_rejects_path_outside_library(client, admin_token_headers):
+    response = await client.post(
+        "/api/v1/downloads/maintenance/scan-library", params={"scan_path": "/etc"}, headers=admin_token_headers
+    )
+    assert response.status_code == 403
+    assert "Access denied" in response.json()["detail"]
