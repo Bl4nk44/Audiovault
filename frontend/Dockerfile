@@ -1,6 +1,6 @@
 # Build Stage
 # Image: node:24-alpine. Pinned by digest only (multi-arch index); refresh digest on bump.
-FROM docker.io/library/node@sha256:e18c3ccdf7d71619990b0e85639f506e2028a95410999cab24cc373cbd10e0ac AS build
+FROM docker.io/library/node@sha256:92161bd46fb90ae229ff170d73c37f231bb152f52d2264b72b8ac5d00c760f21 AS build
 
 ARG APP_VERSION=0.9.0
 ENV VITE_APP_VERSION=${APP_VERSION}
