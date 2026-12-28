@@ -171,23 +171,22 @@ async def test_resolve_deezer_track(client, admin_token_headers, db_session):
         assert track.deezer_id == "dz_456"
 
 
+FIX_LEGACY_DATA = "app.services.library_maintenance.library_maintenance_service.fix_legacy_data"
+
+
 @pytest.mark.asyncio
 async def test_fix_legacy_data_requires_admin(client, normal_user_token_headers):
-    from app.services.library_maintenance import library_maintenance_service
-
-    response = await client.post("/api/v1/downloads/maintenance/fix-legacy-data", headers=normal_user_token_headers)
+    with patch(FIX_LEGACY_DATA, new_callable=AsyncMock) as mock_fix:
+        response = await client.post("/api/v1/downloads/maintenance/fix-legacy-data", headers=normal_user_token_headers)
 
     assert response.status_code == 403
-    library_maintenance_service.fix_legacy_data.assert_not_called()
+    mock_fix.assert_not_called()
 
 
 @pytest.mark.asyncio
 async def test_admin_can_fix_legacy_data(client, admin_token_headers):
-    from app.services.library_maintenance import library_maintenance_service
-
-    library_maintenance_service.fix_legacy_data.return_value = 3
-
-    response = await client.post("/api/v1/downloads/maintenance/fix-legacy-data", headers=admin_token_headers)
+    with patch(FIX_LEGACY_DATA, new_callable=AsyncMock, return_value=3):
+        response = await client.post("/api/v1/downloads/maintenance/fix-legacy-data", headers=admin_token_headers)
 
     assert response.status_code == 200
     assert response.json()["fixed_count"] == 3
