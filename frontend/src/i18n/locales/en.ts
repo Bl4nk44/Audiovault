@@ -202,10 +202,9 @@ export const en = {
     connectedAs: "Connected as {name}",
     tokenPlaceholder: "Paste your token",
     tokenError: "Invalid token",
-    recommendationSource: "Recommendation source",
-    auto: "Auto",
-    connectPrompt: "Connect a listening service to get started",
-    connectHint: "Connect Last.fm or ListenBrainz so we can analyze your listening history.",
+    scrobbleOnly: "scrobbling only",
+    connectPrompt: "Connect ListenBrainz to get started",
+    connectHint: "Recommendations are based on your ListenBrainz listening history.",
     getToken: "Where do I get a ListenBrainz token?",
   },
   lastfm: {
@@ -213,13 +212,6 @@ export const en = {
     connected: "Successfully connected to Last.fm!",
     error: "Failed to connect to Last.fm",
     scrobbling: "Scrobbling enabled",
-    profile: {
-      error: "Failed to load profile",
-      artists: "Artists",
-      tracks: "Tracks",
-      albums: "Albums",
-      friends: "Friends",
-    },
   },
   artist: {
     not_found: "Artist not found in library",

@@ -2,7 +2,7 @@ import logging
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.interval import IntervalTrigger
-from sqlalchemy import or_, select
+from sqlalchemy import select
 
 from app.core.cache import cache_manager
 from app.db.database import AsyncSessionLocal
@@ -119,9 +119,7 @@ class SchedulerService:
         try:
             async with AsyncSessionLocal() as db:
                 lb_user_ids = select(ServiceCredentials.user_id).where(ServiceCredentials.service == "listenbrainz")
-                users_result = await db.execute(
-                    select(User).where(or_(User.lastfm_session_key.isnot(None), User.id.in_(lb_user_ids)))
-                )
+                users_result = await db.execute(select(User).where(User.id.in_(lb_user_ids)))
                 users = users_result.scalars().all()
 
                 for user in users:

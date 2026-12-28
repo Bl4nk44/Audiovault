@@ -8,7 +8,6 @@ if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
     from app.models.user import User
-    from app.schemas.recommendation import RecommendedArtist
 
 #: Seeds for the recommendation engine: ``(track_name, artist_name)`` pairs and
 #: a list of artist names, gathered from a provider's listening history.
@@ -43,7 +42,7 @@ class ListeningProvider(ABC):
     """One external listening service (Last.fm, ListenBrainz, ...).
 
     Implementations wrap the concrete HTTP client and adapt it to this shape so
-    the scrobbler and (later) the recommendation engine never branch on which
+    the scrobbler and the recommendation engine never branch on which
     service is in use.
     """
 
@@ -51,7 +50,8 @@ class ListeningProvider(ABC):
     name: str
     #: human-facing label
     display_name: str
-    #: whether this provider can generate recommendations on its own
+    #: whether listening history can be read back (``get_seeds``, ``get_profile``);
+    #: False for scrobble-only providers
     supports_recommendations: bool = True
     #: True when connecting means pasting a secret we can validate directly
     #: (ListenBrainz); False for redirect/token-exchange flows (Last.fm).
@@ -87,15 +87,11 @@ class ListeningProvider(ABC):
     ) -> None:
         """Record a completed play. Raises :class:`ListeningError` on failure."""
 
-    @abstractmethod
     async def get_profile(self, creds: ProviderCredentials) -> dict:
         """Return public profile info for the connected account."""
+        raise ListeningError(f"{self.display_name} is scrobble-only")
 
-    @abstractmethod
     async def get_seeds(self, creds: ProviderCredentials, variety: bool = False) -> Seeds:
         """Gather recommendation seeds (recent / top tracks and artists) from the
         user's listening history on this provider."""
-
-    async def get_recommended_artists(self, creds: ProviderCredentials, limit: int = 20) -> list[RecommendedArtist]:
-        """Provider-native recommended artists. Default: none."""
-        return []
+        raise ListeningError(f"{self.display_name} is scrobble-only")

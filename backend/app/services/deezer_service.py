@@ -214,7 +214,18 @@ class DeezerService:
         return playlists
 
     async def search_artists(self, query: str, limit: int = 10) -> list[dict[str, Any]]:
-        data = await self._fetch("/search/artist", params={"q": query, "limit": limit})
+        return self._format_artists(await self._fetch("/search/artist", params={"q": query, "limit": limit}), limit)
+
+    async def get_related_artists(self, artist_id: str, limit: int = 20) -> list[dict[str, Any]]:
+        return self._format_artists(await self._fetch(f"/artist/{artist_id}/related", params={"limit": limit}), limit)
+
+    async def get_artist_radio(self, artist_id: str) -> list[dict[str, Any]]:
+        """Tracks by the artist and similar artists (a different mix on every call)."""
+        data = await self._fetch(f"/artist/{artist_id}/radio")
+        return [self._format_track(item) for item in (data or {}).get("data", [])]
+
+    @staticmethod
+    def _format_artists(data: dict[str, Any] | None, limit: int) -> list[dict[str, Any]]:
         if data is None:
             return []
         artists = []

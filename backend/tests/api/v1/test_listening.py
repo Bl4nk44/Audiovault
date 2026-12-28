@@ -17,7 +17,10 @@ async def test_list_providers_shows_both(client, admin_token_headers):
     lb = next(p for p in data["providers"] if p["name"] == "listenbrainz")
     assert lb["connects_with_token"] is True
     assert lb["connected"] is False
-    assert data["preference"] == "auto"
+    assert {p["name"]: p["supports_recommendations"] for p in data["providers"]} == {
+        "lastfm": False,
+        "listenbrainz": True,
+    }
 
 
 @pytest.mark.asyncio
@@ -86,31 +89,6 @@ async def test_disconnect_listenbrainz(client, admin_token_headers):
     assert response.status_code == 200
     assert response.json()["provider"] == "listenbrainz"
     mock_del.assert_awaited_once()
-
-
-@pytest.mark.asyncio
-async def test_set_preference_valid(client, admin_token_headers):
-    response = await client.put(
-        "/api/v1/listening/preference",
-        json={"listening_provider": "listenbrainz"},
-        headers=admin_token_headers,
-    )
-    assert response.status_code == 200
-    assert response.json()["listening_provider"] == "listenbrainz"
-
-    # and it shows up in /providers
-    providers = await client.get("/api/v1/listening/providers", headers=admin_token_headers)
-    assert providers.json()["preference"] == "listenbrainz"
-
-
-@pytest.mark.asyncio
-async def test_set_preference_invalid_400(client, admin_token_headers):
-    response = await client.put(
-        "/api/v1/listening/preference",
-        json={"listening_provider": "spotify"},
-        headers=admin_token_headers,
-    )
-    assert response.status_code == 400
 
 
 @pytest.mark.asyncio

@@ -63,7 +63,8 @@ Audiovault is a powerful, self-hosted application designed to import, manage, an
 - **Providers**: Connect **Last.fm**, **ListenBrainz**, or both — scrobbles fan
   out to every connected provider
 - **Scrobbling**: Automatically sync your listening history
-- **Recommendations**: Personalized track suggestions from the provider you pick
+- **Recommendations**: Personalized suggestions based on your **ListenBrainz**
+  history (Last.fm is scrobble-only)
 - [Last.fm setup guide](docs/LASTFM_INTEGRATION.md) · [ListenBrainz setup guide](docs/LISTENBRAINZ_INTEGRATION.md)
   > **Last.fm note**: When creating your API key, use `http://localhost:2137/recommendations` as the **Callback URL**.
 

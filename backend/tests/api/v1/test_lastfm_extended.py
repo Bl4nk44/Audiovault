@@ -1,4 +1,4 @@
-"""Extended Last.fm API route tests covering disconnect, scrobble, profile, recommendations."""
+"""Extended Last.fm API route tests covering disconnect, scrobble, recommendations."""
 
 from unittest.mock import AsyncMock, patch
 
@@ -17,8 +17,6 @@ def mock_lastfm_service():
         mock_settings.CALLBACK_URL = "http://test.com"
         service = LastfmService()
         service.get_session = AsyncMock()  # type: ignore[method-assign]
-        service.get_user_info = AsyncMock()  # type: ignore[method-assign]
-        service.get_user_friends = AsyncMock(return_value=[])  # type: ignore[method-assign]
         yield service
 
 
@@ -105,61 +103,6 @@ async def test_scrobble_ignored(client, admin_token_headers, mock_lastfm_service
         )
     assert response.status_code == 200
     assert response.json()["status"] == "ignored_or_failed"
-
-
-@pytest.mark.asyncio
-async def test_profile_not_connected_returns_400(client, admin_token_headers):
-    response = await client.get("/api/v1/lastfm/profile", headers=admin_token_headers)
-    assert response.status_code == 400
-    assert "not connected" in response.json()["detail"].lower()
-
-
-@pytest.mark.asyncio
-async def test_profile_connected(client, admin_token_headers, db_session, admin_user, mock_lastfm_service):
-    admin_user.lastfm_username = "lfm_user"
-    admin_user.lastfm_session_key = "session_key_xyz"
-    db_session.add(admin_user)
-    await db_session.commit()
-
-    mock_lastfm_service.get_user_info = AsyncMock(return_value={"name": "lfm_user", "playcount": "100"})
-    mock_lastfm_service.get_user_friends = AsyncMock(return_value=[{"name": "friend1"}])
-
-    response = await client.get("/api/v1/lastfm/profile", headers=admin_token_headers)
-    assert response.status_code == 200
-    data = response.json()
-    assert "user" in data
-    assert "friends" in data
-
-
-@pytest.mark.asyncio
-async def test_profile_user_info_fails_returns_500(
-    client, admin_token_headers, db_session, admin_user, mock_lastfm_service
-):
-    admin_user.lastfm_username = "lfm_user"
-    admin_user.lastfm_session_key = "key"
-    db_session.add(admin_user)
-    await db_session.commit()
-
-    mock_lastfm_service.get_user_info = AsyncMock(side_effect=RuntimeError("API down"))
-    mock_lastfm_service.get_user_friends = AsyncMock(return_value=[])
-
-    response = await client.get("/api/v1/lastfm/profile", headers=admin_token_headers)
-    assert response.status_code == 500
-
-
-@pytest.mark.asyncio
-async def test_profile_friends_fail_graceful(client, admin_token_headers, db_session, admin_user, mock_lastfm_service):
-    admin_user.lastfm_username = "lfm_user"
-    admin_user.lastfm_session_key = "key"
-    db_session.add(admin_user)
-    await db_session.commit()
-
-    mock_lastfm_service.get_user_info = AsyncMock(return_value={"name": "lfm_user"})
-    mock_lastfm_service.get_user_friends = AsyncMock(side_effect=RuntimeError("Friends API down"))
-
-    response = await client.get("/api/v1/lastfm/profile", headers=admin_token_headers)
-    assert response.status_code == 200
-    assert response.json()["friends"] == []
 
 
 @pytest.mark.asyncio

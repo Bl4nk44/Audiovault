@@ -2,6 +2,20 @@
 
 All notable changes to Audiovault will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- **Recommendations use ListenBrainz only; Last.fm is scrobble-only**: since 2026-12-01 Last.fm answers only auth and scrobble calls for API keys of accounts without Pro. If you connected only Last.fm, connect ListenBrainz to get recommendations. Scrobbling to Last.fm works as before
+
+### Removed
+
+- The Last.fm profile card and the recommendation source switch, with `GET /lastfm/profile`, `PUT /listening/preference`, the `preference` field of `GET /listening/providers` and the `lastfm_connected` field of the recommendations response
+
+### Fixed
+
+- **Empty recommendations**: similar tracks and artists now come from Deezer instead of Last.fm, and artists are taken from recent listens while ListenBrainz has no statistics for the account yet
+
 ## [0.6.5] - 2026-12-28
 
 ### Security

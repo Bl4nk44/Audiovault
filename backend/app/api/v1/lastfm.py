@@ -81,16 +81,14 @@ async def get_recommendations(
     current_user: Annotated[User, Depends(get_current_user)],
     force_refresh: bool = False,
     source: str = "auto",
-    provider: str | None = None,
 ):
     """
-    Get personalized recommendations from the user's chosen listening provider
-    (Last.fm or ListenBrainz). ``provider`` overrides the saved preference for
-    this call; ``source`` is accepted for backwards compatibility.
+    Get personalized recommendations from the user's ListenBrainz history.
+    The path and ``source`` stay for backwards compatibility.
     """
     from app.services.recommendation_engine import HybridRecommendationEngine
 
-    engine = await HybridRecommendationEngine.for_user(current_user, db, preferred=provider)
+    engine = await HybridRecommendationEngine.for_user(current_user, db)
 
     return await engine.get_recommendations(user=current_user, source=source, force_refresh=force_refresh)
 
@@ -152,47 +150,3 @@ async def disconnect_lastfm(
 async def lastfm_status(current_user: Annotated[User, Depends(get_current_user)]):
     """Check connection status."""
     return {"connected": current_user.lastfm_session_key is not None, "username": current_user.lastfm_username}
-
-
-@router.get("/profile", responses={400: {"description": "Bad request"}, 500: {"description": "Internal server error"}})
-async def get_lastfm_profile(
-    current_user: Annotated[User, Depends(get_current_user)],
-    service: Annotated[LastfmService, Depends(get_lastfm_service)],
-):
-    """Get Last.fm user profile info and friends."""
-    if not current_user.lastfm_username:
-        raise HTTPException(status_code=400, detail="Last.fm not connected")
-
-    username = current_user.lastfm_username
-
-    try:
-        # Fetch user info and friends in parallel, ensuring one failure doesn't break everything
-        import asyncio
-
-        results = await asyncio.gather(
-            service.get_user_info(username), service.get_user_friends(username, limit=8), return_exceptions=True
-        )
-
-        user_info_result, friends_result = results
-
-        # If fetching user info failed, we can't show the profile
-        if isinstance(user_info_result, Exception):
-            logger.error(
-                f"Failed to fetch user info for {username}: {user_info_result}"
-            )  # nosemgrep: python.fastapi.log.tainted-log-injection-stdlib-fastapi.tainted-log-injection-stdlib-fastapi
-            raise user_info_result
-
-        # If fetching friends failed, just show empty list (graceful degradation)
-        friends = []
-        if isinstance(friends_result, Exception):
-            logger.warning(
-                f"Failed to fetch friends for {username}: {friends_result}"
-            )  # nosemgrep: python.fastapi.log.tainted-log-injection-stdlib-fastapi.tainted-log-injection-stdlib-fastapi
-        else:
-            friends = friends_result
-
-        return {"user": user_info_result, "friends": friends}
-    except Exception as e:
-        logger.error(f"Profile fetch error: {e}")
-        # If it was the user_info error re-raised above, it will be caught here
-        raise HTTPException(status_code=500, detail=f"Failed to fetch profile: {str(e)}") from e

@@ -92,7 +92,7 @@ class ListenBrainzProvider(ListeningProvider):
     async def get_seeds(self, creds: ProviderCredentials, variety: bool = False) -> Seeds:
         """Seeds from ListenBrainz stats — top recordings + recent listens for
         tracks, top artists for artist seeds. Expansion into recommendations is
-        done by the shared Last.fm similarity graph in the engine."""
+        done by the engine through Deezer."""
         # secrets.choice (not random): keeps SonarCloud's insecure-PRNG rule quiet;
         # this only rotates a stats window for seed variety, nothing security-sensitive.
         period = secrets.choice(["7day", "1month", "3month", "12month"]) if variety else "1month"
