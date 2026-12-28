@@ -7,7 +7,7 @@ sqlalchemy>=2.0.58,<2.1  # 2.1 removes sqlalchemy.ext.mypy plugin; models use le
 asyncpg>=0.32.0
 pydantic>=2.14.4
 pydantic-core>=2.50.5
-pydantic-settings>=2.16.1  # GHSA-4xgf-cpjx-pc3j: symlink escape from secrets_dir
+pydantic-settings>=2.16.4  # GHSA-4xgf-cpjx-pc3j: symlink escape from secrets_dir
 PyJWT>=2.15.1
 cryptography>=50.0.2
 passlib[bcrypt]>=1.7.4,<1.8  # 1.9.x = unverified fork republished under this name (Nov 2026); stay on 1.7.4
