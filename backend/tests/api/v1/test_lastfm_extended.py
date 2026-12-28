@@ -1,4 +1,4 @@
-"""Extended Last.fm API route tests covering disconnect, scrobble, profile, recommendations."""
+"""Extended Last.fm API route tests covering disconnect, scrobble, recommendations."""
 
 from unittest.mock import AsyncMock, patch
 
@@ -17,8 +17,6 @@ def mock_lastfm_service():
         mock_settings.CALLBACK_URL = "http://test.com"
         service = LastfmService()
         service.get_session = AsyncMock()  # type: ignore[method-assign]
-        service.get_user_info = AsyncMock()  # type: ignore[method-assign]
-        service.get_user_friends = AsyncMock(return_value=[])  # type: ignore[method-assign]
         yield service
 
 
