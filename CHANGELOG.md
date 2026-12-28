@@ -2,6 +2,38 @@
 
 All notable changes to Audiovault will be documented in this file.
 
+## [0.6.5] - 2026-12-28
+
+### Security
+
+- **Socket.IO requires authentication**: a connection now needs a valid access token of an active user, and download events reach only the owner of the download. Before, anyone who could reach the backend received the titles, file names and errors of all users (#232)
+- **Download controls check ownership**: `pause`, `resume` and `retry` return 404 for a download that belongs to someone else; before, any logged-in user could control it by id (#233)
+- **Library maintenance is admin-only**: `POST /downloads/maintenance/scan-library` could add other users' files to the caller's library, where the caller could delete them from disk; `POST /downloads/maintenance/fix-legacy-data` changed the downloads of all users. Both now return 403 to regular users (#234, #235)
+- Dropped the unused `users.subsonic_password` column, which stored an unsalted MD5 of the password. Includes a database migration (#211)
+- nginx 1.30.9: CVE-2026-141138, CVE-2026-141135, CVE-2026-141133, CVE-2026-141132, CVE-2026-141128, CVE-2026-137663 (#209)
+- `ws` 8.23.1 and `react-router` 7.18.8, clearing 3 HIGH Trivy findings (#210, #231); `cross-spawn`, `parse5`, `minimatch` and `semver` updated in the frontend dev tooling (#222)
+
+### Fixed
+
+- **New Spotify playlist tracks missing from watchlist sync**: the playlist cache now expires after 5 minutes, and truncated playlists are no longer cached (#219, #220)
+- Pausing a download no longer returns a 500 error (#233)
+- `fix-legacy-data` no longer fails on downloads that have a track assigned (#235)
+
+### CI
+
+- The security workflow fails on fixable HIGH/CRITICAL image CVEs and on Semgrep errors; CodeRabbit removed (#222)
+
+### Dependencies
+
+- Backend: Python 3.14.11, uvicorn 0.58.0, pydantic-settings 2.16.4, lyricsgenius 3.19.0, yt-dlp-ejs 0.9.0, plus raised minimum versions (#202, #203, #204, #214, #215, #231)
+- Frontend: Node 26.15.1 build image, Vite 8.4.4, axios 1.22.0, lucide-react 1.94.0 and grouped minor/patch updates (#208, #217, #224, #229)
+- GitHub Actions and pre-commit hooks: grouped minor/patch bumps (#207, #213, #218, #221, #230)
+
+### Upgrade notes
+
+- Update the backend and frontend images together and reload open browser tabs; an old frontend does not send the Socket.IO token and gets no live progress.
+- Files that a regular user imported with `scan-library` before this release stay in their library.
+
 ## [0.6.4] - 2026-12-01
 
 ### Thanks
