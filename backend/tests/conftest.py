@@ -92,7 +92,7 @@ async def mock_download_manager():
         patch("app.services.download_manager.download_manager.start_worker"),
         patch("app.services.download_manager.download_manager.resume_pending_downloads"),
         patch("app.services.download_manager.download_manager.add_download", new_callable=AsyncMock) as m_add,
-        patch("app.services.download_manager.download_manager.pause_download", new_callable=AsyncMock),
+        patch("app.services.download_manager.download_manager.pause_download"),
         patch("app.services.download_manager.download_manager.resume_download", new_callable=AsyncMock),
         patch("app.services.download_manager.download_manager.restart_all_downloads", new_callable=AsyncMock),
         patch("app.services.download_manager.download_manager.cancel_download", new_callable=AsyncMock),

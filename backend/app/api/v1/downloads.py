@@ -199,49 +199,53 @@ async def add_download(
     return res
 
 
-@router.post("/{download_id}/pause")
-async def pause_download(download_id: UUID, current_user: Annotated[User, Depends(get_current_active_user)] = ...):
-    await download_manager.pause_download(str(download_id))
+async def _get_own_download(
+    download_id: UUID,
+    current_user: Annotated[User, Depends(get_current_active_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> Download:
+    """Resolve a download of the current user; someone else's looks the same as a missing one."""
+    result = await db.execute(select(Download).where(Download.id == download_id, Download.user_id == current_user.id))
+    download = result.scalar_one_or_none()
+    if not download:
+        raise HTTPException(status_code=404, detail="Download not found")
+    return download
+
+
+@router.post("/{download_id}/pause", responses={404: {"description": "Not found"}})
+async def pause_download(download: Annotated[Download, Depends(_get_own_download)]):
+    download_manager.pause_download(str(download.id))
     return {"status": "success"}
 
 
-@router.post("/{download_id}/resume")
+@router.post("/{download_id}/resume", responses={404: {"description": "Not found"}})
 async def resume_download(
-    download_id: UUID,
-    current_user: Annotated[User, Depends(get_current_active_user)] = ...,
+    download: Annotated[Download, Depends(_get_own_download)],
     db: Annotated[AsyncSession, Depends(get_db)] = ...,
 ):
-    await download_manager.resume_download(db, str(download_id))
+    await download_manager.resume_download(db, str(download.id))
     return {"status": "success"}
 
 
-@router.post("/{download_id}/retry")
+@router.post("/{download_id}/retry", responses={404: {"description": "Not found"}})
 async def retry_download(
-    download_id: UUID,
-    current_user: Annotated[User, Depends(get_current_active_user)] = ...,
+    download: Annotated[Download, Depends(_get_own_download)],
     db: Annotated[AsyncSession, Depends(get_db)] = ...,
 ):
-    await download_manager.resume_download(db, str(download_id))
+    await download_manager.resume_download(db, str(download.id))
     return {"status": "success"}
 
 
 @router.delete("/{download_id}", responses={404: {"description": "Not found"}})  # Standardized path
 async def remove_download(
-    download_id: UUID,
-    current_user: Annotated[User, Depends(get_current_active_user)] = ...,
+    download: Annotated[Download, Depends(_get_own_download)],
     db: Annotated[AsyncSession, Depends(get_db)] = ...,
 ):
-    # First check if file exists to delete it (as cancel_download deletes the DB record)
-    result = await db.execute(select(Download).where(Download.id == download_id, Download.user_id == current_user.id))
-    download = result.scalar_one_or_none()
-
-    if not download:
-        raise HTTPException(status_code=404, detail="Download not found")
-
+    # Read the path first: cancel_download deletes the DB record
     file_path = download.file_path
 
     # Use manager to cancel task and delete from DB
-    await download_manager.cancel_download(db, str(download_id))
+    await download_manager.cancel_download(db, str(download.id))
 
     # Delete physical file
     if file_path and os.path.exists(file_path):
