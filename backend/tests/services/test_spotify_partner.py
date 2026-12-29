@@ -737,7 +737,7 @@ def test_playlist_cache_ttl_shorter_than_watchlist_interval():
 # ---------------------------------------------------------------------------
 
 
-def _http_returning(resp: MagicMock) -> MagicMock:
+def _http_returning(resp: MagicMock | httpx.Response) -> MagicMock:
     http = MagicMock()
     http.__aenter__ = AsyncMock(return_value=http)
     http.__aexit__ = AsyncMock(return_value=False)
