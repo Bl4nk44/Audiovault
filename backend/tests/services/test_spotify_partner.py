@@ -5,6 +5,7 @@ import json
 import time
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import httpx
 import pytest
 
 from app.services.spotify_partner import (
@@ -729,3 +730,127 @@ def test_playlist_cache_ttl_shorter_than_watchlist_interval():
     from app.services import spotify_partner
 
     assert spotify_partner._CACHE_TTL_PLAYLIST < 60 * 60
+
+
+# ---------------------------------------------------------------------------
+# TOTP secret source outage
+# ---------------------------------------------------------------------------
+
+
+def _http_returning(resp: MagicMock) -> MagicMock:
+    http = MagicMock()
+    http.__aenter__ = AsyncMock(return_value=http)
+    http.__aexit__ = AsyncMock(return_value=False)
+    http.get = AsyncMock(return_value=resp)
+    return http
+
+
+def _http_404() -> MagicMock:
+    request = httpx.Request("GET", "https://secrets.example/secretDict.json")
+    return _http_returning(httpx.Response(404, request=request))
+
+
+@pytest.mark.asyncio
+async def test_totp_source_down_uses_builtin_secret():
+    client = SpotifyPartnerClient()
+    with patch("httpx.AsyncClient", return_value=_http_404()):
+        await client._refresh_totp_secret()
+
+    assert client._totp_version == "61"
+    assert len(_totp(client._totp_secret)) == 6
+    assert client._totp_secret_expires > time.time()
+
+
+@pytest.mark.asyncio
+async def test_totp_source_down_keeps_last_good_secret():
+    client = SpotifyPartnerClient()
+    client._totp_secret = "GEZDGNBV"  # noqa: S105
+    client._totp_version = "99"
+    with patch("httpx.AsyncClient", return_value=_http_404()):
+        await client._refresh_totp_secret()
+
+    assert client._totp_secret == "GEZDGNBV"  # noqa: S105
+    assert client._totp_version == "99"
+    assert client._totp_secret_expires > time.time()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("payload", [{}, [], {"latest": [1]}, {"62": "abc"}])
+async def test_totp_source_malformed_uses_builtin_secret(payload):
+    client = SpotifyPartnerClient()
+    resp = MagicMock()
+    resp.json.return_value = payload
+    with patch("httpx.AsyncClient", return_value=_http_returning(resp)):
+        await client._refresh_totp_secret()
+
+    assert client._totp_version == "61"
+
+
+# ---------------------------------------------------------------------------
+# Private playlists — NotFound for the anonymous session, retried with sp_dc
+# ---------------------------------------------------------------------------
+
+_NOT_FOUND = {"data": {"playlistV2": {"__typename": "NotFound", "message": "not found"}}}
+_PRIVATE = {"data": {"playlistV2": {"__typename": "Playlist", "name": "Private", "content": {"totalCount": 0}}}}
+
+
+def _query_by_session(account_response: dict | Exception):
+    """Fake _query: anonymous sessions get NotFound, sp_dc sessions get account_response."""
+
+    async def fake(self, operation, variables, _retry=True):
+        if not self._sp_dc:
+            return _NOT_FOUND
+        if isinstance(account_response, Exception):
+            raise account_response
+        return account_response
+
+    return fake
+
+
+async def _get_playlist(sp_dc: str | None, account_response: dict | Exception) -> dict | None:
+    with (
+        patch("app.core.cache.cache_manager") as cache,
+        patch("app.services.spotify_partner.settings") as settings,
+        patch.object(SpotifyPartnerClient, "_query", _query_by_session(account_response)),
+    ):
+        cache.get = AsyncMock(return_value=None)
+        cache.set = AsyncMock()
+        settings.SPOTIFY_SP_DC = sp_dc
+        return await SpotifyPartnerClient().get_playlist("pl1")
+
+
+@pytest.mark.asyncio
+async def test_get_playlist_not_found_without_sp_dc_returns_none():
+    assert await _get_playlist(None, _PRIVATE) is None
+
+
+@pytest.mark.asyncio
+async def test_get_playlist_not_found_retries_with_sp_dc():
+    result = await _get_playlist("cookie", _PRIVATE)
+    assert result is not None
+    assert result["title"] == "Private"
+
+
+@pytest.mark.asyncio
+async def test_get_playlist_not_found_for_account_returns_none():
+    assert await _get_playlist("cookie", _NOT_FOUND) is None
+
+
+@pytest.mark.asyncio
+async def test_get_playlist_rejected_sp_dc_returns_none():
+    """A bad cookie must not stop the later fallbacks in SpotifyService."""
+    assert await _get_playlist("cookie", httpx.ConnectError("boom")) is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("sp_dc", "expected"), [(None, None), ("cookie", "sp_dc=cookie")])
+async def test_access_token_request_sends_cookie_only_for_account_session(sp_dc, expected):
+    client = SpotifyPartnerClient(sp_dc=sp_dc)
+    client._totp_secret = "GEZDGNBV"  # noqa: S105
+    client._totp_secret_expires = time.time() + 3600
+    resp = MagicMock()
+    resp.json.return_value = {"accessToken": "tok"}
+    with patch("httpx.AsyncClient", return_value=_http_returning(resp)) as http_cls:
+        await client._refresh_access_token()
+
+    assert http_cls.call_args.kwargs["headers"].get("Cookie") == expected

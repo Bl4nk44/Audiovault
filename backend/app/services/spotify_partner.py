@@ -6,9 +6,11 @@ TOTP-based authentication — no developer app, no user OAuth, no external scrip
 Works from any IP including Docker containers.
 
 Token chain (all automatic):
-  thetadev.de secrets → TOTP → open.spotify.com/api/token → access_token
+  public secrets mirror (or built-in secret) → TOTP → open.spotify.com/api/token → access_token
   clienttoken.spotify.com → client_token
   → api-partner.spotify.com/pathfinder/v1/query (GraphQL)
+
+Playlists the anonymous session cannot see are retried with the SPOTIFY_SP_DC account, if set.
 """
 
 import asyncio
@@ -25,6 +27,8 @@ import urllib.parse
 from typing import Any
 
 import httpx
+
+from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -43,7 +47,13 @@ _UA_POOL = [
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
 ]
 
-_SECRETS_PATH = b"aHR0cHM6Ly9jb2RlLnRoZXRhZGV2LmRlL1RoZXRhRGV2L3Nwb3RpZnktc2VjcmV0cy9yYXcvYnJhbmNoL21haW4vc2VjcmV0cy9zZWNyZXREaWN0Lmpzb24="  # noqa: E501
+_SECRETS_URL = "https://raw.githubusercontent.com/xyloflake/spot-secrets-go/main/secrets/secretDict.json"  # noqa: S105
+# Public web-player constant, used while the mirror is down.
+# shortcut: works until Spotify retires version 61, then copy the newest entry from the mirror
+_BUILTIN_TOTP_VERSION = "61"
+_BUILTIN_TOTP_BYTES = bytearray(
+    [44, 55, 47, 42, 70, 40, 34, 114, 76, 74, 50, 111, 120, 97, 75, 76, 94, 102, 43, 69, 49, 120, 118, 80, 64, 78]
+)
 _OPEN_SPOTIFY = "https://open.spotify.com"  # noqa: S1192 — intentional single definition
 _TOKEN_URL = f"{_OPEN_SPOTIFY}/api/token"
 _CLIENT_TOKEN_URL = "https://clienttoken.spotify.com/v1/clienttoken"  # noqa: S105
@@ -116,10 +126,12 @@ async def _jitter() -> None:
 class SpotifyPartnerClient:
     """
     Fetches Spotify metadata via the internal partner GraphQL API.
-    All auth is anonymous and automatic — no configuration needed.
+    Auth is anonymous and automatic; with sp_dc the session belongs to that Spotify account.
     """
 
-    def __init__(self):
+    def __init__(self, sp_dc: str | None = None):
+        self._sp_dc = sp_dc
+        self._account_client: SpotifyPartnerClient | None = None
         self._ua: str = _ua()
         self._access_token: str = ""
         self._access_token_expires: float = 0
@@ -138,14 +150,19 @@ class SpotifyPartnerClient:
     # ------------------------------------------------------------------ #
 
     async def _refresh_totp_secret(self) -> None:
-        url = base64.b64decode(_SECRETS_PATH).decode()
-        async with httpx.AsyncClient(headers={"User-Agent": self._ua}) as client:
-            resp = await client.get(url, timeout=8.0)
-            resp.raise_for_status()
-            secrets: dict[str, list[int]] = resp.json()
-        version = max(secrets, key=int)
-        self._totp_secret = _derive_totp_secret(bytearray(secrets[version]))
-        self._totp_version = version
+        try:
+            async with httpx.AsyncClient(headers={"User-Agent": self._ua}) as client:
+                resp = await client.get(_SECRETS_URL, timeout=8.0)
+                resp.raise_for_status()
+                secrets: dict[str, list[int]] = resp.json()
+            version = max(secrets, key=int)
+            self._totp_secret = _derive_totp_secret(bytearray(secrets[version]))
+            self._totp_version = version
+        except (httpx.HTTPError, ValueError, TypeError, LookupError) as e:
+            if not self._totp_secret:
+                self._totp_secret = _derive_totp_secret(_BUILTIN_TOTP_BYTES)
+                self._totp_version = _BUILTIN_TOTP_VERSION
+            logger.warning(f"Spotify TOTP secret refresh failed, using version {self._totp_version}: {e}")
         self._totp_secret_expires = time.time() + 3600
 
     async def _refresh_access_token(self) -> None:
@@ -160,6 +177,8 @@ class SpotifyPartnerClient:
             **_browser_headers(self._ua, origin=_OPEN_SPOTIFY),
             "Spotify-App-Version": self._client_version,
         }
+        if self._sp_dc:
+            headers["Cookie"] = f"sp_dc={self._sp_dc}"
         async with httpx.AsyncClient(headers=headers) as client:
             resp = await client.get(url, timeout=10.0)
             resp.raise_for_status()
@@ -442,6 +461,22 @@ class SpotifyPartnerClient:
         except Exception as e:
             logger.debug(f"Cache write error: {e}")
 
+    async def _get_playlist_as_account(self, playlist_id: str) -> dict[str, Any] | None:
+        """Retry a playlist hidden from the anonymous session with the configured account."""
+        if self._sp_dc or not settings.SPOTIFY_SP_DC:
+            logger.warning(
+                f"Spotify playlist {_sanitize_log(playlist_id)} not found: deleted, or private and not visible "
+                "to the SPOTIFY_SP_DC account"
+            )
+            return None
+        if self._account_client is None:
+            self._account_client = SpotifyPartnerClient(sp_dc=settings.SPOTIFY_SP_DC)
+        try:
+            return await self._account_client.get_playlist(playlist_id)
+        except (httpx.HTTPError, ValueError, KeyError) as e:
+            logger.warning(f"Spotify sp_dc session failed, the cookie may have expired: {type(e).__name__}")
+            return None
+
     async def get_playlist(self, playlist_id: str) -> dict[str, Any] | None:
         cache_key = f"sp:pl:{playlist_id}"
         cached = await self._cache_get_playlist(cache_key)
@@ -464,6 +499,8 @@ class SpotifyPartnerClient:
         pl = (data.get("data") or {}).get("playlistV2")
         if not pl:
             return None
+        if pl.get("__typename") == "NotFound":
+            return await self._get_playlist_as_account(playlist_id)
 
         content = pl.get("content") or {}
         total = content.get("totalCount") or 0
