@@ -14,6 +14,8 @@ All notable changes to Audiovault will be documented in this file.
 
 ### Fixed
 
+- **Spotify stopped working when the TOTP secret source disappeared**: the secret now comes from a live mirror, and Audiovault keeps using the last good or a built-in secret when the mirror is down
+- **Private Spotify playlists were never synced**: a playlist hidden from the anonymous session is now fetched with the `SPOTIFY_SP_DC` account, and a missing one is logged clearly instead of failing with a validation error
 - **Empty recommendations**: similar tracks and artists now come from Deezer instead of Last.fm, and artists are taken from recent listens while ListenBrainz has no statistics for the account yet
 
 ## [0.6.5] - 2026-12-28

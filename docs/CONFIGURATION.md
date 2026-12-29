@@ -43,7 +43,7 @@ STORAGE_QUOTA_GB=500
 # See SPOTIFY_INTEGRATION.md for full details
 SPOTIFY_CLIENT_ID=your_client_id          # Override embedded credentials
 SPOTIFY_CLIENT_SECRET=your_client_secret
-SPOTIFY_SP_DC=your_sp_dc_cookie_value     # Free account cookie (~1yr TTL)
+SPOTIFY_SP_DC=your_sp_dc_cookie_value     # Account cookie (~1yr TTL), needed for private playlists
 SPOTIFY_HOST_PROXY=http://host.docker.internal:8765  # Host proxy for embed scraping
 
 # Proxy for provider media traffic (yt-dlp downloads + URL resolution) — optional
